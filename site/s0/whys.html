@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>案例三</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/site.css">
+<script src="../assets/js/common.js"></script>
+<style>
+  .lvl { display: flex; gap: 6px; flex-wrap: wrap; }
+  .lvl button { font: inherit; font-size: .88rem; border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 5px 13px; cursor: pointer; color: var(--muted); }
+  .lvl button[aria-current="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
+  .lvl button.done { border-color: var(--green); color: var(--green); }
+  .lvl button[aria-current="true"].done { color: #fff; }
+  .lvl button:disabled { opacity: .45; cursor: not-allowed; }
+  .why-q { font-size: 1.25rem; font-weight: 700; color: var(--navy); margin: 4px 0 10px; }
+  .opt { display: block; width: 100%; text-align: left; font: inherit; font-size: .92rem; border: 1px solid var(--line); background: #fff;
+    border-radius: 8px; padding: 9px 12px; margin: 6px 0; cursor: pointer; }
+  .opt:hover { border-color: var(--navy); }
+  .opt.ok { border-color: var(--green); background: var(--green-bg); }
+  .opt.no { border-color: var(--orange); background: var(--orange-bg); }
+  .fb { min-height: 1.4em; }
+  .locked { color: var(--faint); text-align: center; padding: 60px 10px; }
+  .quote { border-left: 3px solid var(--purple); padding: 4px 10px; margin: 6px 0; color: var(--ink); font-size: .9rem; background: var(--purple-bg); border-radius: 0 6px 6px 0; }
+  .ladder { display: grid; grid-template-columns: 34px 1fr 1fr 1fr; gap: 6px 10px; align-items: start; font-size: .9rem; }
+  .ladder .h { font-weight: 700; color: var(--muted); font-size: .82rem; }
+  .ladder b.n { width: 26px; height: 26px; border-radius: 50%; background: var(--navy); color: #fff; display: grid; place-items: center; font-size: .8rem; }
+  .ladder b.n.root { background: var(--purple); }
+  .ladder .wait { color: var(--faint); }
+  @media (max-width: 700px) { .ladder { grid-template-columns: 30px 1fr; } .ladder > :nth-child(4n+3), .ladder > :nth-child(4n+4) { grid-column: 2; } }
+</style>
+</head>
+<body data-root="../" data-lab="s0/whys" data-time="約 6 分鐘"
+      data-lead="今年新生報到比去年少了 30 人。每一層先想「要看哪一筆資料才回答得了」，選對了再看資料怎麼說，一路問到能改的根因。（示意數據）">
+<main class="wrap">
+  <div class="card">
+    <div class="grid g4" id="stats"></div>
+  </div>
+
+  <div class="row" style="margin:14px 0 10px">
+    <div class="lvl" id="lvl"></div>
+    <span class="spacer"></span>
+    <label class="small"><input type="checkbox" id="teacher"> 講師模式：不用選，直接看資料</label>
+  </div>
+
+  <div class="grid g3">
+    <div class="card stack" id="ask"></div>
+    <div class="card" style="grid-column: span 2" id="panel"></div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h3 style="margin-top:0">五個為什麼：每一層都要有資料撐腰</h3>
+    <div class="ladder" id="ladder"></div>
+  </div>
+
+  <div class="callout purple" id="end" style="margin-top:16px" hidden>
+    <p><strong>根因：缺少定期檢視的機制。</strong>第五層落在「機制」，才是學校能改的地方；前幾層的答案都只是現象。</p>
+    <p class="small"><strong>決策：</strong>試辦經過南區、新興區（C、D 國中學區）的交通車路線，到這兩所國中辦課程體驗；並把「每年檢視新生居住地與生源分布」寫進招生工作流程。明年報到後，用同一張表回頭檢查。</p>
+    <p class="small">換你：用 <a href="card.html">問題卡與五個為什麼</a> 拆解自己學校的一個問題。</p>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  W.chartDefaults();
+  const C = W.color;
+  // ---------- 示意數據 ----------
+  const JH = ["A 國中", "B 國中", "C 國中", "D 國中", "E 國中", "F 國中", "G 國中", "H 國中"];
+  const AREA = ["東區", "北區", "南區", "新興區", "中區", "西區", "山區", "港區"];
+  const PREV = [62, 48, 41, 38, 35, 30, 26, 20];        // 去年報到，合計 300（分發 330）
+  const NOW = [60, 47, 30, 28, 34, 28, 25, 18];         // 今年報到，合計 270
+  const ASSIGN = [66, 51, 43, 40, 37, 31, 28, 24];      // 今年分發，合計 320
+  const ROUTE = ["路線 1", "路線 2", "", "", "路線 1、3", "路線 3", "路線 2", "路線 3"];
+  const sum = (a) => a.reduce((s, x) => s + x, 0);
+  const drop = PREV.map((v, i) => v - NOW[i]);
+  const totalDrop = sum(PREV) - sum(NOW);
+
+  const stat = (cls, n, l) => W.el("div", { class: "stat " + cls }, W.el("b", {}, n), W.el("span", {}, l));
+  W.$("#stats").replaceChildren(
+    stat("", "90.9%", "去年報到率（300 / 330）"),
+    stat("orange", "84.4%", "今年報到率（270 / 320）"),
+    stat("orange", "−" + totalDrop, "報到人數比去年少"),
+    stat("purple", "5 層", "問到「機制」為止"));
+
+  // ---------- 五層 ----------
+  const L = [
+    {
+      q: "為什麼報到率下降？",
+      opts: [
+        ["全校歷年報到率折線圖", "折線只會再告訴你一次「降了」，看不出降在哪裡。要往下拆。"],
+        ["報到名單 × 來源國中（下鑽）", null],
+        ["今年招生宣導的場次與人數", "宣導是可能的原因之一，但還沒確定流失在哪裡之前，先別急著找原因。"],
+      ],
+      data: "報到名單 × 來源國中（下鑽）",
+      find: "流失集中在 C、D 兩所國中，占減少人數的七成",
+      render(p) {
+        p.append(W.el("h3", { style: "margin-top:0" }, "把今年少掉的 30 人，依來源國中拆開"),
+          W.el("div", { style: "height:240px" }, W.el("canvas", { id: "ch" })));
+        const cd = drop[2] + drop[3];
+        p.append(W.el("div", { class: "callout orange small", style: "margin-top:10px" },
+          W.el("strong", {}, `C 國中少 ${drop[2]} 人、D 國中少 ${drop[3]} 人，合計 ${cd} 人，占減少的 ${Math.round(cd / totalDrop * 100)}%。`),
+          "其他六所國中各只差 1～2 人，屬於正常起伏。"));
+        chart({ type: "bar", data: { labels: JH, datasets: [
+          { label: "去年報到", data: PREV, backgroundColor: C.line },
+          { label: "今年報到", data: NOW, backgroundColor: JH.map((_, i) => (i === 2 || i === 3 ? C.orange : C.navy)) }] },
+          options: { plugins: { legend: { position: "top" }, tooltip: { callbacks: { afterBody: (it) => `比去年少 ${drop[it[0].dataIndex]} 人` } } },
+            scales: { y: { beginAtZero: true } } } });
+      },
+    },
+    {
+      q: "為什麼這 2 所國中的學生流失？",
+      opts: [
+        ["C、D 國中歷年會考成績分布", "成績可以看生源程度，但回答不了「他們去了哪裡、為什麼」。"],
+        ["本校新生入學問卷", "放棄報到的學生不會來填本校的問卷，要問的人剛好不在名單裡。"],
+        ["放棄報到學生的電話訪問", null],
+      ],
+      data: "放棄報到學生電話訪問",
+      find: "學生大多改去鄰近學校新開的特色班",
+      render(p) {
+        const LBL = ["改讀鄰近 Y 高中新開的特色班", "其他公立普通型高中", "技術型高中／五專", "家庭因素（搬家等）"];
+        const V = [14, 4, 3, 1];
+        p.append(W.el("h3", { style: "margin-top:0" }, "C、D 國中放棄報到 25 人，電話聯絡到 22 人：最後去了哪裡"),
+          W.el("div", { style: "height:200px" }, W.el("canvas", { id: "ch" })),
+          W.el("div", { class: "callout orange small", style: "margin-top:10px" },
+            W.el("strong", {}, "22 人中有 14 人（64%）改讀鄰近 Y 高中今年新開的特色班。"),
+            "流失不是零散的，而是有一個明確的去處。"));
+        chart({ type: "bar", data: { labels: LBL, datasets: [{ label: "人數", data: V, backgroundColor: V.map((_, i) => (i ? C.gray : C.orange)) }] },
+          options: { indexAxis: "y", plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { stepSize: 2 } } } } });
+      },
+    },
+    {
+      q: "為什麼他們選擇那所學校？",
+      opts: [
+        ["新生問卷與訪談：選校時考慮什麼（質性）", null],
+        ["本校與 Y 高中的升學率比較", "那是我們猜的理由；要先聽學生自己怎麼說，再決定要比什麼。"],
+        ["兩校的學雜費與獎學金", "同樣是預設答案。先問，再驗證。"],
+      ],
+      data: "新生問卷、訪談（質性）",
+      find: "最常被提到的是「交通方便」與「有特色班」",
+      render(p) {
+        const LBL = ["交通方便", "有特色班", "同學一起去", "學校形象", "師長建議"];
+        const V = [11, 10, 6, 4, 2];
+        p.append(W.el("h3", { style: "margin-top:0" }, "追問 14 位改讀 Y 高中的學生：選校時考慮什麼（可複選）"),
+          W.el("div", { style: "height:190px" }, W.el("canvas", { id: "ch" })),
+          W.el("div", { class: "quote" }, "「Y 高中有公車直達，我們那邊來你們學校要轉兩班車。」"),
+          W.el("div", { class: "quote" }, "「家裡沒辦法每天接送，搭車方便就選那邊。」"),
+          W.el("div", { class: "quote" }, "「特色班有來我們國中辦體驗課，我去上過。」"),
+          W.el("p", { class: "small faint" }, "質性資料：次數代表被提到的頻率，不是統計推論；重點是聽到學生自己的說法。"));
+        chart({ type: "bar", data: { labels: LBL, datasets: [{ label: "提到的人數", data: V, backgroundColor: V.map((_, i) => (i < 2 ? C.purple : C.gray)) }] },
+          options: { indexAxis: "y", plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, max: 14, ticks: { stepSize: 2 } } } } });
+      },
+    },
+    {
+      q: "為什麼我們在交通上吃虧？",
+      opts: [
+        ["交通車每天的搭乘人數", "只看得到有在搭車的人；住在沒有路線地方的學生，根本不會出現在這份資料裡。"],
+        ["新生居住行政區 × 交通車路線", null],
+        ["在校生通勤時間問卷", "問的是已經來了的人。要看的是「來不了」的那一區。"],
+      ],
+      data: "新生居住行政區 × 交通車路線",
+      find: "交通車路線沒有經過這 2 所國中的學區",
+      render(p) {
+        p.append(W.el("h3", { style: "margin-top:0" }, "今年各學區的分發、報到與交通車路線"), W.el("div", { class: "tablewrap", id: "tbl" }));
+        const rows = JH.map((j, i) => [AREA[i], j, ASSIGN[i], NOW[i], Math.round(NOW[i] / ASSIGN[i] * 100) + "%", ROUTE[i] || "沒有經過"]);
+        W.table(W.$("#tbl"), ["學區", "主要來源國中", "今年分發", "今年報到", "報到率", "交通車"], rows,
+          { rowClass: (i) => (i === 2 || i === 3 ? "hl" : ""), cellClass: (i, c) => (c === 5 && !ROUTE[i] ? "m-absent" : "") });
+        p.append(W.el("div", { class: "callout orange small", style: "margin-top:10px" },
+          W.el("strong", {}, "報到率只有 70% 的南區、新興區，剛好是交通車三條路線都沒經過的兩區。"),
+          "其他學區都有路線，報到率約九成。"),
+          W.el("p", { class: "small faint" }, "港區 H 國中報到率 75%，但分發只有 24 人，少 1～2 人就差很多，屬於小樣本波動（第 22 張四個陷阱之一），先不追。"));
+      },
+    },
+    {
+      q: "為什麼路線一直沒調整？",
+      opts: [
+        ["交通車廠商的合約金額", "錢可能是限制，但要先知道「有沒有人提出過要調整」。"],
+        ["路線調整紀錄 × 招生工作流程", null],
+        ["家長對交通車的滿意度", "滿意度來自正在搭車的家長，看不到沒有路線的那兩區。"],
+      ],
+      data: "路線調整紀錄、招生工作流程文件",
+      find: "路線多年未檢討，也沒有人定期看生源分布",
+      render(p) {
+        p.append(W.el("h3", { style: "margin-top:0" }, "交通車路線的調整紀錄"), W.el("div", { class: "tablewrap", id: "tbl" }));
+        W.table(W.$("#tbl"), ["路線", "開辦", "最近一次調整", "當時的依據"], [
+          ["路線 1（東區→中區）", "101 年", "104 年", "家長陳情"],
+          ["路線 2（北區→山區）", "103 年", "未調整", "—"],
+          ["路線 3（中區→西區→港區）", "105 年", "未調整", "—"]]);
+        p.append(W.el("div", { class: "tablewrap", id: "tbl2", style: "margin-top:10px" }));
+        W.table(W.$("#tbl2"), ["檢查項目", "現況"], [
+          ["招生工作流程裡，有沒有「檢視新生居住地分布」這一步", "沒有"],
+          ["新興區 108 年重劃後的國中學生數", "五年增加約四成，沒有人注意到"],
+          ["路線調整由誰提出", "只有家長陳情時才會討論"]], { cellClass: (i, c) => (c === 1 ? "m-absent" : "") });
+        p.append(W.el("div", { class: "callout purple small", style: "margin-top:10px" },
+          W.el("strong", {}, "→ 根因：缺少定期檢視的機制。"),
+          "不是哪個人疏忽，而是流程裡沒有一個步驟，會讓人每年去看生源分布有沒有變。"));
+      },
+    },
+  ];
+
+  // ---------- 狀態 ----------
+  let cur = 0, open = 0;          // 目前顯示的層、已解鎖到第幾層（0 起算）
+  const solved = new Set();
+  let ch = null;
+  function chart(cfg) { if (ch) ch.destroy(); ch = new Chart(W.$("#ch"), cfg); }
+
+  function renderLvl() {
+    W.$("#lvl").replaceChildren(...L.map((_, i) => W.el("button", {
+      class: solved.has(i) ? "done" : "", "aria-current": i === cur ? "true" : "false", disabled: i > open,
+      onclick: () => { cur = i; render(); } }, `第 ${i + 1} 層`)));
+  }
+
+  function render() {
+    const l = L[cur], teacher = W.$("#teacher").checked, ok = solved.has(cur) || teacher;
+    renderLvl();
+    const fb = W.el("p", { class: "small fb" });
+    const ask = W.$("#ask");
+    ask.replaceChildren(
+      W.el("span", { class: "chip slide" }, `第 ${cur + 1} 層`),
+      W.el("div", { class: "why-q" }, l.q),
+      W.el("p", { class: "small muted", style: "margin:0" }, "要回答這一層，你會先看哪一筆資料？"),
+      ...l.opts.map(([t, why]) => W.el("button", { class: "opt" + (ok && !why ? " ok" : ""), onclick: (e) => {
+        if (why) { e.currentTarget.classList.add("no"); fb.textContent = "✗ " + why; fb.style.color = "var(--orange)"; return; }
+        solved.add(cur); open = Math.max(open, Math.min(cur + 1, L.length - 1)); render();
+      } }, t)),
+      fb);
+    if (ok) { fb.textContent = "✓ 對，這一層要看：" + l.data; fb.style.color = "var(--green)"; }
+
+    const p = W.$("#panel");
+    if (ch) { ch.destroy(); ch = null; }
+    p.replaceChildren();
+    if (!ok) {
+      p.append(W.el("div", { class: "locked" }, "先在左邊選出要看的資料，這裡才會打開。"));
+    } else {
+      l.render(p);
+      const nav = W.el("div", { class: "row", style: "margin-top:12px" }, W.el("span", { class: "spacer" }));
+      if (cur < L.length - 1) nav.append(W.el("button", { class: "btn sm", onclick: () => { open = Math.max(open, cur + 1); cur++; render(); } }, "再問一次為什麼 →"));
+      p.append(nav);
+    }
+    renderLadder();
+  }
+
+  function renderLadder() {
+    const t = W.$("#teacher").checked;
+    const cells = [W.el("span"), W.el("span", { class: "h" }, "為什麼？"), W.el("span", { class: "h" }, "發現"), W.el("span", { class: "h" }, "用到的資料")];
+    L.forEach((l, i) => {
+      const show = solved.has(i) || t;
+      cells.push(W.el("b", { class: "n" + (i === L.length - 1 ? " root" : "") }, i + 1), W.el("span", {}, l.q),
+        W.el("span", { class: show ? "" : "wait" }, show ? l.find : "（還沒問到）"),
+        W.el("span", { class: show ? "small muted" : "wait" }, show ? l.data : "—"));
+    });
+    W.$("#ladder").replaceChildren(...cells);
+    W.$("#end").hidden = !(solved.has(L.length - 1) || t);
+  }
+
+  W.$("#teacher").addEventListener("change", () => { if (W.$("#teacher").checked) open = L.length - 1; render(); });
+  render();
+});
+</script>
+</body>
+</html>
