@@ -25,7 +25,7 @@
       <div><label class="field">② 連續 ≥ <span id="yV"></span> 日整天未到校</label><input type="range" id="y" min="1" max="6" value="3"></div>
       <label class="small"><input type="checkbox" id="z" checked> ③ 曠課節數連續 3 週上升</label>
       <hr style="border:0;border-top:1px solid var(--line-2);width:100%">
-      <div><label class="field">導師可以負荷的名單人數：<span id="capV"></span> 人</label><input type="range" id="cap" min="5" max="80" value="45"></div>
+      <div><label class="field">導師們每週能追蹤的名單上限：<span id="capV"></span> 人</label><input type="range" id="cap" min="5" max="80" value="45"></div>
     </div>
     <div class="card" style="grid-column: span 2">
       <div class="grid g4" id="stats"></div>
@@ -84,9 +84,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const stat = (cls, n, l) => W.el("div", { class: "stat " + cls }, W.el("b", {}, n), W.el("span", {}, l));
     W.$("#stats").replaceChildren(stat(e.f.length > cap ? "orange" : "", e.f.length, "名單人數"), stat("green", W.pct(e.prec, 0), `命中率（${e.tp}/${e.f.length}）`),
       stat("purple", W.pct(e.rec, 0), `涵蓋率（${e.tp}/${actual}）`), stat("", actual - e.tp, "漏網的學生"));
-    W.$("#msg").innerHTML = e.f.length > cap ? `<strong>名單 ${e.f.length} 人，超過導師能負荷的 ${cap} 人。</strong>誤報太多，導師會疲乏、開始忽略名單。`
+    W.$("#msg").innerHTML = e.f.length > cap ? `<strong>名單 ${e.f.length} 人，超過導師們每週能追蹤的 ${cap} 人。</strong>誤報太多，導師會疲乏、開始忽略名單。`
       : e.rec < 0.6 ? `<strong>漏掉 ${actual - e.tp} 位後來真的長期缺曠的學生。</strong>可以調低閾值，或加上「逐週上升」規則。`
-      : `<strong>名單 ${e.f.length} 人，抓到 ${e.tp} / ${actual} 位。</strong>在導師能負荷的範圍內，這是一個可以試行的規則。`;
+      : `<strong>名單 ${e.f.length} 人，抓到 ${e.tp} / ${actual} 位。</strong>在導師們能追蹤的範圍內，這是一個可以試行的規則。`;
     const xs = Array.from({ length: 21 }, (_, i) => i + 4);
     const sweep = xs.map((x) => evalRule(x, Y, Z));
     ch.data.labels = xs;
