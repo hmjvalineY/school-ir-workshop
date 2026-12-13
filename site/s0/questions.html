@@ -86,7 +86,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         W.el("dt", {}, "決策與行動"), W.el("dd", {}, W.el("ul", {}, q.actions.map((s) => W.el("li", {}, s)))),
         q.caution ? W.el("div", { class: "callout orange small", style: "margin-top:12px" }, W.el("strong", {}, "注意　"), q.caution) : null),
       W.el("div", { class: "row", style: "margin-top:14px" },
-        W.el("a", { class: "btn sm", href: "card.html?q=" + q.id }, "用這題填問題卡"),
+        W.el("a", { class: "btn sm", href: "card.html?q=" + q.id }, "用這題練習問題卡"),
         W.el("button", { class: "btn sm ghost", onclick: () => { const i = Q.findIndex((x) => x.id === q.id); open(Q[(i + 1) % Q.length]); } }, "下一題 →")));
     W.$("#ov").classList.add("open");
     md.scrollTop = 0;
