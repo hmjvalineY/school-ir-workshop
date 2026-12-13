@@ -12,6 +12,7 @@
 <style>
   .qcard { cursor: pointer; display: flex; flex-direction: column; gap: 6px; }
   .qcard:hover { border-color: var(--navy); }
+  .qcard .acts { display: flex; gap: 6px; margin-top: auto; padding-top: 4px; }
   .qno { font-weight: 700; color: var(--orange); font-variant-numeric: tabular-nums; }
   .filters { display: grid; gap: 10px; }
   .filters .seg button { padding: 5px 10px; }
@@ -22,7 +23,7 @@
 </style>
 </head>
 <body data-root="../" data-lab="s0/questions"
-      data-lead="十個面向、五十個常見現象。每一題都依五步展開：現象 → 提問 → 數據 → 分析 → 根因與決策。點卡片看詳細內容。">
+      data-lead="十個面向、五十個常見現象。每一題都依五步展開：現象 → 提問 → 數據 → 分析 → 根因與決策。按「範本」看完整示範；按「練習」開一張空白問題卡，自己寫一次。">
 <main class="wrap">
   <div class="card filters">
     <div class="row"><input type="text" id="q" placeholder="搜尋：例如 缺曠、選修、報到率" style="flex:1;min-width:200px">
@@ -67,7 +68,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       W.el("div", { class: "row" }, W.el("span", { class: "qno" }, "Q" + String(q.id).padStart(2, "0")), W.el("span", { class: "small muted" }, DOM[q.d].name)),
       W.el("h3", { style: "margin:0" }, q.t),
       W.el("p", { class: "small muted", style: "margin:0" }, q.q),
-      W.el("div", { class: "row", style: "gap:4px" }, tags(q)))));
+      W.el("div", { class: "row", style: "gap:4px" }, tags(q)),
+      W.el("div", { class: "acts" },
+        W.el("a", { class: "btn sm green", href: "card.html?q=" + q.id, title: "開一張空白問題卡，自己用五步寫這一題", onclick: (e) => e.stopPropagation() }, "✏️ 練習"),
+        W.el("button", { class: "btn sm purple", title: "看這一題的完整示範", onclick: (e) => { e.stopPropagation(); open(q); } }, "📄 範本")))));
     if (!hits.length) W.$("#list").append(W.el("p", { class: "muted" }, "沒有符合的題目。"));
   }
   function open(q) {
@@ -86,7 +90,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         W.el("dt", {}, "決策與行動"), W.el("dd", {}, W.el("ul", {}, q.actions.map((s) => W.el("li", {}, s)))),
         q.caution ? W.el("div", { class: "callout orange small", style: "margin-top:12px" }, W.el("strong", {}, "注意　"), q.caution) : null),
       W.el("div", { class: "row", style: "margin-top:14px" },
-        W.el("a", { class: "btn sm", href: "card.html?q=" + q.id }, "用這題練習問題卡"),
+        W.el("a", { class: "btn sm", href: "card.html?q=" + q.id }, "✏️ 練習這一題"),
         W.el("button", { class: "btn sm ghost", onclick: () => { const i = Q.findIndex((x) => x.id === q.id); open(Q[(i + 1) % Q.length]); } }, "下一題 →")));
     W.$("#ov").classList.add("open");
     md.scrollTop = 0;

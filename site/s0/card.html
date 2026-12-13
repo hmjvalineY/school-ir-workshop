@@ -18,7 +18,6 @@
   .why b { width: 28px; height: 28px; border-radius: 50%; background: var(--navy); color: #fff; display: grid; place-items: center; font-size: .85rem; }
   .why:last-child b { background: var(--purple); }
   .modebar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .modebtn { font-size: 1rem; padding: 8px 18px; }
   .topic { margin: 10px 0 0; padding: 10px 14px; border-radius: 10px; background: var(--purple-bg); color: #2B2470; font-weight: 600; }
   .topic small { font-weight: 400; color: var(--muted); }
   .sos { font: inherit; font-size: .78rem; font-weight: 700; color: var(--orange); background: var(--orange-bg); border: 0; border-radius: 999px;
@@ -39,13 +38,12 @@
 </style>
 </head>
 <body data-root="../" data-lab="s0/card" data-time="5 分鐘"
-      data-lead="各組依所屬處室，從 50 題選 1 題，或寫下學校真實遇到的問題，自己用五步拆解。卡住了就按格子旁的「🆘 求救」；想看完整示範，按「範本」。寫完複製全文，貼到 Padlet 分享牆。">
+      data-lead="從 50 問總表按「練習」進來，就是一張空白問題卡（也可以不選題，寫你們學校自己的問題），自己用五步拆解。卡住了就按格子旁的「🆘 求救」。寫完複製全文，貼到 Padlet 分享牆。">
 <main class="wrap">
   <div class="card noprint">
     <div class="modebar">
       <select id="pick" style="max-width:420px;flex:1;min-width:220px"><option value="">選一題（或不選，寫你們學校自己的問題）</option></select>
-      <button class="btn modebtn green" id="practice" title="欄位清成空白，自己寫一次">✏️ 練習</button>
-      <button class="btn modebtn purple" id="template" title="看這一題的完整示範">📄 範本</button>
+      <a class="btn sm ghost" href="questions.html">← 回 50 問總表選題</a>
     </div>
     <div class="topic" id="topic"></div>
   </div>
@@ -58,6 +56,7 @@
       <a class="btn sm orange" id="padlet" target="_blank" rel="noopener">到 Padlet 分享 ↗</a>
       <button class="btn sm ghost" id="dl">下載文字檔</button>
       <button class="btn sm ghost" onclick="print()">列印</button>
+      <button class="btn sm ghost" id="clear">清空重寫</button>
     </div>
     <div class="row"><h2 style="margin:0">問題卡</h2><span class="spacer"></span>
       <input type="text" data-k="group" placeholder="組別" style="width:120px"><input type="text" data-k="office" placeholder="處室" style="width:140px"></div>
@@ -142,7 +141,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       W.el("ul", {}, tips.map((t) => W.el("li", {}, t))),
       clue ? W.el("div", { class: "clue" }, "💡 ", clue) : null,
       q ? W.el("div", { class: "clue small" }, "還是卡住？", W.el("a", { class: "tpl", onclick: openTemplate }, "看這一題的範本"), "，看完關掉，用自己的話寫。")
-        : key !== "whys" ? W.el("div", { class: "clue small" }, "想看完整示範？上方先選一題，再按「範本」。") : null);
+        : key !== "whys" ? W.el("div", { class: "clue small" }, "想看完整示範？回 50 問總表，在題目上按「範本」。") : null);
   }
   W.$$("[data-h]").forEach((box) => {
     const key = box.dataset.h;
@@ -194,7 +193,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     md.scrollTop = 0;
   }
   W.$("#ov").onclick = (e) => { if (e.target.id === "ov") W.$("#ov").classList.remove("open"); };
-  W.$("#template").onclick = openTemplate;
 
   // ---- 問題卡欄位 ----
   W.$("#methods").replaceChildren(...MO.map((k) => W.el("label", { class: "mchk" }, W.el("input", { type: "checkbox", "data-m": k }), M[k].name)));
@@ -215,10 +213,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     W.$("#topic").replaceChildren(q
       ? W.el("span", {}, "這一組練習的題目：", W.el("span", { class: "qno" }, "Q" + String(q.id).padStart(2, "0") + " "), q.t,
         W.el("small", {}, `　面向：${DOM[q.d].name}｜請換成你們學校的情況寫`))
-      : W.el("span", {}, "自己出題：把你們學校真實遇到的問題寫進「現象」。", W.el("small", {}, "　也可以從上方選一題當題目。")));
+      : W.el("span", {}, "自己出題：把你們學校真實遇到的問題寫進「現象」。", W.el("small", {}, "　也可以回 50 問總表，在題目上按「練習」。")));
   }
   function practice() {
-    if (filled() && !confirm("要清空問題卡，重新練習嗎？（組別和處室會保留）")) return;
+    if (filled() && !confirm("要清空問題卡，重新寫嗎？（組別和處室會保留）")) return;
     fields().forEach((e) => { if (["group", "office"].includes(e.dataset.k)) return; e.type === "checkbox" ? (e.checked = false) : (e.value = ""); });
     const q = cur();
     if (q && !W.$("[data-k=office]").value) W.$("[data-k=office]").value = DOM[q.d].owner;
@@ -226,23 +224,25 @@ document.addEventListener("DOMContentLoaded", async () => {
     W.toast("問題卡已清空，請用自己學校的情況寫");
     W.$("[data-k=scene]").focus();
   }
-  W.$("#practice").onclick = practice;
+  W.$("#clear").onclick = practice;
   W.$("#pick").onchange = () => {
     const q = cur();
     if (q && !W.$("[data-k=office]").value) W.$("[data-k=office]").value = DOM[q.d].owner;
     closeHints(); save(); topic();
-    if (q) W.toast("已選 Q" + q.id + "。先自己寫，卡住再按「🆘 求救」或「範本」");
+    if (q) W.toast("Q" + q.id + "：先自己寫，卡住再按「🆘 求救」");
   };
   loadSaved();
   document.addEventListener("input", save);
-  // 從 50 問瀏覽器按「用這題練習問題卡」進來：換成那一題；卡片上已有別題的內容時先問
+  // 從 50 問總表按「練習」進來：一律換成那一題的空白問題卡（卡上已有內容時先確認，避免誤按把寫好的清掉）
   const pre = new URLSearchParams(location.search).get("q");
-  if (pre && Q.some((x) => x.id === +pre) && W.$("#pick").value !== pre) {
-    if (!filled() || confirm("要換成 Q" + pre + "，並清空目前的問題卡嗎？（組別和處室會保留）")) {
+  if (pre && Q.some((x) => x.id === +pre)) {
+    if (!filled() || confirm("要開始練習 Q" + pre + "，並清空目前的問題卡嗎？（組別會保留）")) {
       fields().forEach((e) => { if (["group", "office"].includes(e.dataset.k)) return; e.type === "checkbox" ? (e.checked = false) : (e.value = ""); });
+      W.$("[data-k=office]").value = "";
       W.$("#pick").value = pre;
       W.$("#pick").onchange();
     }
+    history.replaceState(null, "", location.pathname);   // 重新整理時不要再清一次
   }
   topic();
 
@@ -256,7 +256,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       `需跨處室：${W.$("[data-k=link]").checked ? "是" : "否"}　涉及敏感個資：${W.$("[data-k=pii]").checked ? "是" : "否"}`, "", "【分析方法】", ms, "",
       "【可能根因】", v("causes"), "", "【決策與行動】", v("actions"), "", "【五個為什麼】", ...(whys.length ? whys : ["（未填）"])].join("\n");
   }
-  W.$("#copy").onclick = () => W.copy(text(), "已複製全文，到 Padlet 你們處室那一欄按「＋」貼上");
+  W.$("#copy").onclick = () => W.copy(text(), "已複製全文，到 Padlet 這一題的類型那一欄按「＋」貼上");
   W.$("#dl").onclick = () => W.download(`問題卡_${W.$("[data-k=group]").value || "未命名"}.txt`, text());
 });
 </script>
