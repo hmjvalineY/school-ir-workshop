@@ -30,6 +30,7 @@
     <div class="card" style="grid-column: span 2">
       <div class="grid g4" id="stats"></div>
       <div class="callout small" id="msg" style="margin-top:12px"></div>
+      <p class="small" id="only" style="margin:8px 0 0"></p>
       <div style="height:230px;margin-top:10px"><canvas id="ch"></canvas></div>
       <p class="small faint">折線：只調整規則①的閾值時，命中率與涵蓋率怎麼變；直線是目前的設定。</p>
     </div>
@@ -45,7 +46,9 @@
 <script>
 document.addEventListener("DOMContentLoaded", () => {
   W.chartDefaults();
-  let s = 20261027;
+  // 種子挑過：預設（①10 節、②3 日、③勾選）＝ 名單 42、抓到 18、實際 22（與簡報、講義一致），
+  // 且規則③在預設下會單獨多抓到人（取消勾選 → 38 人、抓到 16），勾選前後看得出差別。
+  let s = 49391;
   const r = () => { s |= 0; s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   // ---------- 產生 200 位學生、40 個上課日 ----------
   const N = 200, DAYS = 40;
@@ -72,8 +75,10 @@ document.addEventListener("DOMContentLoaded", () => {
   const ch = new Chart(W.$("#ch"), { type: "line", data: { labels: [], datasets: [] },
     options: { scales: { y: { min: 0, max: 100, ticks: { callback: (v) => v + "%" } }, x: { title: { display: true, text: "規則① 閾值（節）" } } },
       plugins: { legend: { position: "top" } } } });
+  // 這位學生符合哪幾條規則（③ 只在勾選時算）
+  const hitsOf = (x, X, Y, Z) => [x.last4 >= X, x.maxRun >= Y, Z && x.rising];
   const evalRule = (X, Y, Z) => {
-    const f = S.filter((x) => x.last4 >= X || x.maxRun >= Y || (Z && x.rising));
+    const f = S.filter((x) => hitsOf(x, X, Y, Z).some(Boolean));
     const tp = f.filter((x) => x.outcome).length;
     return { f, tp, prec: f.length ? tp / f.length : NaN, rec: tp / actual };
   };
@@ -87,6 +92,14 @@ document.addEventListener("DOMContentLoaded", () => {
     W.$("#msg").innerHTML = e.f.length > cap ? `<strong>名單 ${e.f.length} 人，超過導師們每週能追蹤的 ${cap} 人。</strong>誤報太多，導師會疲乏、開始忽略名單。`
       : e.rec < 0.6 ? `<strong>漏掉 ${actual - e.tp} 位後來真的長期缺曠的學生。</strong>可以調低閾值，或加上「逐週上升」規則。`
       : `<strong>名單 ${e.f.length} 人，抓到 ${e.tp} / ${actual} 位。</strong>在導師們能追蹤的範圍內，這是一個可以試行的規則。`;
+    // 每條規則「單獨」抓到的人：拿掉這條規則，這些人就不在名單上
+    const show = W.$("#showOut").checked;
+    const NO = ["①", "②", "③"];
+    const solo = [0, 1, 2].map((k) => e.f.filter((x) => { const h = hitsOf(x, X, Y, Z); return h[k] && h.filter(Boolean).length === 1; }));
+    const part = solo.map((g, k) => (k === 2 && !Z) ? "③ 未勾選" :
+      `${NO[k]} 單獨抓到 <strong>${g.length}</strong> 人` + (show && g.length ? `（其中 ${g.filter((x) => x.outcome).length} 人後來長期缺曠）` : ""));
+    W.$("#only").innerHTML = "拿掉某條規則，名單會少掉這些人：" + part.join("｜") +
+      (Z && !solo[2].length ? "<br><span class=\"muted\">③ 目前抓到的人，其他規則都已經抓到了；規則重疊時，加規則前先看它多抓到誰。</span>" : "");
     const xs = Array.from({ length: 21 }, (_, i) => i + 4);
     const sweep = xs.map((x) => evalRule(x, Y, Z));
     ch.data.labels = xs;
@@ -95,9 +108,10 @@ document.addEventListener("DOMContentLoaded", () => {
       { label: "涵蓋率", data: sweep.map((v) => v.rec * 100), borderColor: W.color.purple, backgroundColor: W.color.purple, tension: .25, pointRadius: xs.map((x) => (x === X ? 6 : 0)) },
     ];
     ch.update();
-    const show = W.$("#showOut").checked;
-    const rows = e.f.sort((a, b) => b.last4 - a.last4).map((x) => [x.id, x.last4, x.maxRun, x.rising ? "是" : "", x.week.join("・"), show ? (x.outcome ? "✓ 長期缺曠" : "—") : "？"]);
-    W.table(W.$("#tbl"), ["代號", "近 4 週曠課", "連續整天未到", "逐週上升", "8 週曠課節數", "後來的結果"], rows,
+    const rows = e.f.sort((a, b) => b.last4 - a.last4).map((x) => [x.id,
+      hitsOf(x, X, Y, Z).map((h, k) => (h ? NO[k] : "")).join(""), x.last4, x.maxRun, x.rising ? "是" : "", x.week.join("・"),
+      show ? (x.outcome ? "✓ 長期缺曠" : "—") : "？"]);
+    W.table(W.$("#tbl"), ["代號", "符合規則", "近 4 週曠課", "連續整天未到", "逐週上升", "8 週曠課節數", "後來的結果"], rows,
       { rowClass: (i) => (show && e.f[i].outcome ? "hl" : "") });
   }
   ["x", "y", "z", "cap", "showOut"].forEach((id) => W.$("#" + id).addEventListener("input", upd));
