@@ -13,6 +13,10 @@
   td.sel, th.sel { background: #FFF3C4 !important; color: var(--ink) !important; }
   .path { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: .85rem; }
   .path span { background: #E7ECF5; color: var(--navy); border-radius: 6px; padding: 2px 8px; font-weight: 600; }
+  /* 合併查詢：按鈕欄窄一點，表格區寬一點，合併後 8 欄也不用水平捲軸 */
+  .gjoin { grid-template-columns: minmax(220px, 1fr) minmax(0, 3fr); }
+  @media (max-width: 860px) { .gjoin { grid-template-columns: 1fr; } }
+  @media (max-width: 1180px) { .present .gjoin { grid-template-columns: 1fr; } }  /* 投影模式字大，窄螢幕改成按鈕在上 */
 </style>
 </head>
 <body data-root="../" data-lab="s1/powerquery" data-time="搭配簡報第二段"
@@ -35,7 +39,7 @@
   </div>
 
   <h2>B　合併查詢：把班級接到學習歷程</h2>
-  <div class="grid g3">
+  <div class="grid gjoin">
     <div class="card stack">
       <div class="path"><span>點選學習歷程</span>▸<span>常用</span>▸<span>合併查詢</span>▸<span>選學生名冊</span>▸<span>兩邊都點學生代號</span></div>
       <p class="small">學習歷程只有「學生代號」，沒有班級、入學成績分組——要分組比較，就得從名冊接過來。</p>
@@ -46,10 +50,11 @@
       </div>
       <p class="small muted" id="jmsg"></p>
     </div>
-    <div class="card" style="grid-column: span 2">
-      <div class="grid g2">
+    <div class="card">
+      <!-- 上下排：學習歷程在上（按鈕後會多出欄位），名冊在下；並排時欄數多會出現水平捲軸 -->
+      <div class="stack">
         <div><h3>學習歷程（前 12 列）</h3><div class="tablewrap" id="jl" style="max-height:380px"></div></div>
-        <div><h3>學生名冊</h3><div class="tablewrap" id="jr" style="max-height:380px"></div></div>
+        <div><h3>學生名冊</h3><div class="tablewrap" id="jr" style="max-height:240px"></div></div>
       </div>
     </div>
   </div>
