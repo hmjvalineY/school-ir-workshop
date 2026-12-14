@@ -31,10 +31,21 @@
   .kcard dt { font-weight: 700; color: var(--green); }
   .kcard dt.warn { color: var(--red); }
   .kcard dd { margin: 0; }
+  /* D 附加查詢、E 實作（115-12-14 新增） */
+  #append, #practice { scroll-margin-top: 64px; }
+  table.vs { width: 100%; border-collapse: collapse; font-size: .84rem; }
+  table.vs th, table.vs td { border: 1px solid var(--line); padding: 4px 6px; text-align: left; vertical-align: top; }
+  table.vs th { background: var(--bg); }
+  .task { text-align: left; }
+  .task.done::after { content: " ✓"; color: var(--green); font-weight: 700; }
+  .pick { display: grid; grid-template-columns: 5.5em 1fr; gap: 8px 8px; align-items: center; font-size: .88rem; }
+  .pick select { width: 100%; }
+  .xl ol { margin: 6px 0 0 1.2em; padding: 0; }
+  .xl li { margin: 4px 0; }
 </style>
 </head>
 <body data-root="../" data-lab="s1/powerquery" data-time="搭配簡報第二段"
-      data-lead="Power Query 裡最重要的兩個動作：逆透視（寬表變長表）與合併查詢（兩張表用代號接起來），以及六種聯結種類各留下哪些列。按按鈕一步一步看，再回 Excel 自己做一次。">
+      data-lead="Power Query 裡最重要的兩個動作：逆透視（寬表變長表）與合併查詢（兩張表用代號接起來），六種聯結種類各留下哪些列，以及附加查詢（同格式的表上下接起來）。最後用練習檔的真資料做三個任務，再回 Excel 自己做一次。">
 <main class="wrap">
   <h2 style="margin-top:0">A　逆透視資料行：段考成績</h2>
   <div class="grid g3">
@@ -98,6 +109,68 @@
 
   <h3 style="margin-top:22px">左方外部以外的五種：學校裡什麼時候用</h3>
   <div class="grid g3" id="kcards"></div>
+
+  <h2 id="append">D　附加查詢：把同格式的表上下接起來</h2>
+  <p class="small muted" style="margin-top:-4px">自主學習計畫書分兩梯收件：第一梯 170 份、第二梯 112 份，欄位一模一樣。要分析前，先把兩梯接成一張表。</p>
+  <table class="vs" style="max-width:760px;margin:0 0 14px;background:#fff">
+    <tr><th></th><th>合併查詢</th><th>附加查詢</th></tr>
+    <tr><th>方向</th><td>左右接：多出<b>欄</b></td><td>上下接：多出<b>列</b></td></tr>
+    <tr><th>怎麼對</th><td>用學生代號對</td><td>用<b>欄名</b>對</td></tr>
+    <tr><th>例子</th><td>學習歷程接上班級</td><td>兩梯收件、每月出缺席</td></tr>
+    <tr><th>檢查</th><td>列數不該變</td><td>列數＝兩表相加</td></tr>
+  </table>
+  <div class="grid gjoin">
+    <div class="card stack">
+      <div class="path"><span>點選第一梯</span>▸<span>常用</span>▸<span>附加查詢 ▾</span>▸<span>將查詢附加為新查詢</span>▸<span>兩個資料表</span></div>
+      <div class="row">
+        <button class="btn sm" id="a1">① 附加</button>
+        <button class="btn sm ghost" id="a2" aria-pressed="false">② 如果第二梯的欄名是「學號」</button>
+        <button class="btn sm ghost" id="a0">重來</button>
+      </div>
+      <p class="small muted" id="amsg"></p>
+      <div class="grid g3" id="astat"></div>
+    </div>
+    <div class="card stack">
+      <div class="grid g2">
+        <div><h3>自主學習_第一梯（前 5 列）</h3><div class="tablewrap" id="al"></div></div>
+        <div><h3>自主學習_第二梯（前 5 列）</h3><div class="tablewrap" id="ar"></div></div>
+      </div>
+      <div><h3 id="ahead">附加結果</h3><div class="tablewrap" id="ares"></div></div>
+    </div>
+  </div>
+
+  <h2 id="practice">E　實作：先附加，再用聯結種類找人</h2>
+  <p class="small muted" style="margin-top:-4px">用 D 接好的「計畫書繳交」（282 列）和學生名冊（300 人），資料和 Excel 練習檔一模一樣。像 Excel 的合併視窗一樣選上方的表和聯結種類，按「確定」，看結果是不是任務要的。</p>
+  <div class="grid gjoin">
+    <div class="card stack">
+      <div class="stack" id="ptasks" style="gap:6px"></div>
+      <div class="callout" id="pgoal"></div>
+      <div class="pick">
+        <label for="ptop">上方的表</label>
+        <select id="ptop"><option value="roster">學生名冊（300 列）</option><option value="sub">計畫書繳交（282 列）</option></select>
+        <span>下方的表</span><b id="pbot"></b>
+        <span>對應欄</span><span>兩邊都點「學生代號」</span>
+        <label for="pkind">聯結種類</label>
+        <select id="pkind"></select>
+      </div>
+      <div class="row"><button class="btn green" id="pgo">確定</button></div>
+      <div id="pfb"></div>
+    </div>
+    <div class="card stack">
+      <div class="grid g3" id="pstat"></div>
+      <div><h3 id="phead">合併結果</h3><div class="tablewrap" id="pres" style="max-height:460px"></div></div>
+      <p class="small muted" style="margin:0" id="plegend"></p>
+    </div>
+  </div>
+  <div class="callout green xl" style="margin-top:16px">
+    <p class="small" style="margin:0"><b>回 Excel 自己做一次</b>（練習檔：模擬校務資料_研習用.xlsx 最後兩張工作表）</p>
+    <ol class="small">
+      <li><b>資料 ▸ 取得資料 ▸ 從檔案 ▸ 從活頁簿</b>，選練習檔，勾「自主學習_第一梯」「自主學習_第二梯」▸ <b>轉換資料</b>。（Power Query 編輯器還開著、Excel 按不動時，先按 <b>常用 ▸ 關閉並載入</b>。）</li>
+      <li>點「自主學習_第一梯」▸ <b>常用 ▸ 附加查詢</b>旁的小箭頭 ▸ <b>將查詢附加為新查詢</b>（Append Queries as New）▸ 選「兩個資料表」，第一個表選第一梯、第二個表選第二梯 ▸ 確定。把新查詢「附加1」改名為「計畫書繳交」。<b>檢查：282 列。</b></li>
+      <li>點「學生名冊」▸ <b>常用 ▸ 合併查詢</b>旁的小箭頭 ▸ <b>將查詢合併為新查詢</b>（Merge Queries as New）▸ 下方選「計畫書繳交」，兩邊都點學生代號，聯結種類選<b>左方反向</b> ▸ 確定，改名「未繳名單」。<b>檢查：20 列。</b></li>
+      <li>點「計畫書繳交」再做一次，下方選學生名冊，聯結種類選<b>左方反向</b>，改名「對不到名冊」。<b>檢查：2 列（S1O3、S301）。</b></li>
+    </ol>
+  </div>
 
   <div class="callout" style="margin-top:16px"><p class="small">完整操作步驟見 <a href="../downloads/s1/講義A_Excel_Power_Query_逐步操作.pdf" download>講義 A</a>；練習檔：<a href="../downloads/s1/模擬校務資料_研習用.xlsx" download>模擬校務資料_研習用.xlsx</a></p></div>
 </main>
@@ -232,7 +305,114 @@ document.addEventListener("DOMContentLoaded", async () => {
     W.el("p", { class: "small" }, "數字不對，先查名冊有沒有重複的學生代號。"),
     W.el("p", { class: "small" }, "想用真的髒資料練反向合併：", W.el("a", { href: "../s2/join.html" }, "合併與檢核：誰對不起來"), "。")));
   kdraw();
-  if (location.hash === "#joins") W.$("#joins").scrollIntoView();   // 表格是讀完資料才畫的，畫完再捲一次
+
+  // ---------- D 附加查詢（115-12-14 新增，對應簡報第 56–57 張） ----------
+  const S1 = D.sub1, S2 = D.sub2;
+  let ast = 0, amis = false;
+  function adraw() {
+    const c2 = amis ? ["學號", ...S2.cols.slice(1)] : S2.cols;
+    W.table(W.$("#al"), S1.cols, S1.rows, { max: 5 });
+    W.table(W.$("#ar"), c2, S2.rows, { max: 5, headMarks: undefined });
+    if (amis) W.$$("#ar thead th")[0].classList.add("sel");
+    const a2 = W.$("#a2"); a2.setAttribute("aria-pressed", amis); a2.className = "btn sm " + (amis ? "orange" : "ghost");
+    if (!ast) {
+      W.$("#ares").replaceChildren(W.el("p", { class: "small faint", style: "padding:8px 10px;margin:0" }, "按「① 附加」"));
+      W.$("#ahead").textContent = "附加結果"; W.$("#amsg").textContent = ""; W.$("#astat").replaceChildren();
+      return;
+    }
+    // 只顯示兩梯接起來的地方：第一梯最後 3 列＋第二梯前 5 列
+    const n1 = S1.rows.length, tail = S1.rows.slice(-3), head = S2.rows.slice(0, 5);
+    let cols, rows;
+    if (!amis) { cols = ["列", ...S1.cols]; rows = [...tail.map((r, i) => [n1 - 2 + i, ...r]), ...head.map((r, i) => [n1 + 1 + i, ...r])]; }
+    else { cols = ["列", ...S1.cols, "學號"]; rows = [...tail.map((r, i) => [n1 - 2 + i, ...r, null]), ...head.map((r, i) => [n1 + 1 + i, null, r[1], r[2], r[0]])]; }
+    W.table(W.$("#ares"), cols, rows, { rowClass: (i) => (i >= 3 ? "ro" : ""), cellClass: (i, j, v) => (v == null ? "nul" : amis && (j === 1 || j === 4) ? "sel" : "") });
+    W.$("#ahead").textContent = `附加結果：第 ${n1 - 2}–${n1 + 5} 列（兩梯接起來的地方；紫底是第二梯）`;
+    W.$("#amsg").textContent = amis
+      ? "Power Query 是照欄名對的：「學生代號」和「學號」被當成兩個欄位，各有一半是 null。附加前先把欄名改成一樣（雙擊欄位標題改名）。欄位順序不同沒關係，名字不同才有事。"
+      : "第二梯的列直接接在第一梯下面，欄位照名字對齊。列數＝170＋112，一列都沒少。";
+    W.$("#astat").replaceChildren(stat(n1, "第一梯"), stat(S2.rows.length, "第二梯"),
+      stat(amis ? 4 : n1 + S2.rows.length, amis ? "結果欄數（多一欄）" : "結果列數", amis ? "orange" : "green"));
+  }
+  W.$("#a1").onclick = () => { ast = 1; adraw(); };
+  W.$("#a2").onclick = () => { amis = !amis; adraw(); if (amis && !ast) W.toast("再按「① 附加」看看結果"); };
+  W.$("#a0").onclick = () => { ast = 0; amis = false; adraw(); };
+  adraw();
+
+  // ---------- E 實作：附加＋聯結種類（對應簡報第 58–59 張） ----------
+  const SUB = { cols: S1.cols, rows: [...S1.rows, ...S2.rows] };
+  const TB = { roster: { name: "學生名冊", t: D.roster }, sub: { name: "計畫書繳交", t: SUB } };
+  // want：[只在名冊, 兩邊都有, 只在繳交]
+  const TASKS = [
+    { name: "任務 1　誰還沒繳？", want: [1, 0, 0],
+      goal: "導師要一份「還沒繳計畫書」的名單，要看得到班級。",
+      hint: "要留下的是「只在名冊、沒有繳交紀錄」的人。",
+      ok: "20 人，分散在 7 個班，這份就是交給導師的追蹤名單。咦，S103 也在裡面？做完任務 2 就知道為什麼。" },
+    { name: "任務 2　哪些繳交紀錄對不到名冊？", want: [0, 0, 1],
+      goal: "找出計畫書繳交裡，學生代號在名冊上找不到的紀錄。",
+      hint: "要留下的是「只在計畫書繳交、名冊找不到」的列。",
+      ok: "2 列：S1O3 其實是 S103（第三個字被打成英文字母 O）；S301 是剛轉入、名冊還沒更新的學生。修好來源檔後，任務 1 的未繳名單會剩 19 人。兩個反向要一起看。" },
+    { name: "任務 3　每份計畫書都接上班級，對不到的也要留", want: [0, 1, 1],
+      goal: "以計畫書繳交為主接上班級（要做各班主題統計），一份都不能少。",
+      hint: "以計畫書繳交為主、全部都要留；名冊只是用來補班級。",
+      ok: "282 列，和計畫書繳交一樣多：列數不變，代表名冊沒有重複的代號。對不到的 2 列班級是 null，提醒你回頭修。" },
+  ];
+  const done = new Set();
+  let pt = 0;
+  W.$("#pkind").replaceChildren(...KINDS.map((k) => W.el("option", { value: k.id }, k.opt)));
+  function pjoin(topKey, keep) {
+    const top = TB[topKey].t, bot = TB[topKey === "roster" ? "sub" : "roster"].t;
+    const idx = new Map(); bot.rows.forEach((r) => { if (!idx.has(r[0])) idx.set(r[0], []); idx.get(r[0]).push(r); });
+    const tops = new Set(top.rows.map((r) => r[0]));
+    const nb = bot.cols.map(() => null), nt = top.cols.map(() => null), out = [];
+    for (const l of top.rows) {
+      const ms = idx.get(l[0]);
+      if (ms) { if (keep[1]) ms.forEach((r) => out.push({ row: [...l, ...r], t: "" })); }
+      else if (keep[0]) out.push({ row: [...l, ...nb], t: "lo" });
+    }
+    if (keep[2]) for (const r of bot.rows) if (!tops.has(r[0])) out.push({ row: [...nt, ...r], t: "ro" });
+    return { out, cols: [...top.cols, ...bot.cols.map((c) => (c === "學生代號" ? "學生代號（" + TB[topKey === "roster" ? "sub" : "roster"].name + "）" : c))] };
+  }
+  const canon = (topKey, keep) => (topKey === "roster" ? keep : [keep[2], keep[1], keep[0]]);
+  const pbar = (keep) => W.el("div", { class: "bar" }, ...["只在名冊", "兩邊都有", "只在繳交"].map((t, k) => W.el("span", { class: keep[k] ? "on" : "" }, t)));
+  function ptasks() {
+    W.$("#ptasks").replaceChildren(...TASKS.map((t, i) => {
+      const b = W.el("button", { class: "btn sm task " + (i === pt ? "" : "ghost ") + (done.has(i) ? "done" : "") }, t.name);
+      b.onclick = () => { pt = i; ptasks(); W.$("#pfb").replaceChildren(); };
+      return b;
+    }));
+    W.$("#pgoal").replaceChildren(W.el("p", { class: "small", style: "margin:0" }, W.el("b", {}, "目標："), TASKS[pt].goal));
+  }
+  function pbot() { W.$("#pbot").textContent = W.$("#ptop").value === "roster" ? "計畫書繳交（282 列）" : "學生名冊（300 列）"; }
+  function prun() {
+    const topKey = W.$("#ptop").value, k = KINDS.find((x) => x.id === W.$("#pkind").value);
+    const { out, cols } = pjoin(topKey, k.keep);
+    W.table(W.$("#pres"), cols, out.map((x) => x.row), { max: 40, rowClass: (i) => out[i].t, cellClass: (i, j, v) => (v == null ? "nul" : "") });
+    const topName = TB[topKey].name, botName = TB[topKey === "roster" ? "sub" : "roster"].name;
+    W.$("#phead").textContent = `合併結果：上方${topName}、下方${botName}，${k.name}（${out.length} 列）`;
+    W.$("#plegend").replaceChildren(
+      W.el("span", { class: "key", style: "background:var(--orange-bg);border:1px solid #F3C9B8" }), `只在${topName}`,
+      W.el("span", { class: "key", style: "background:var(--purple-bg);border:1px solid #CFCBF2;margin-left:12px" }), `只在${botName}`);
+    W.$("#pstat").replaceChildren(stat(TB[topKey].t.rows.length, "上方 " + topName), stat(TB[topKey === "roster" ? "sub" : "roster"].t.rows.length, "下方 " + botName), stat(out.length, "結果列數", "green"));
+    const c = canon(topKey, k.keep), T = TASKS[pt], hit = c.every((v, i) => v === T.want[i]);
+    const kept = W.el("div", {}, W.el("p", { class: "small", style: "margin:0" }, "你的設定留下："), pbar(c));
+    if (hit) {
+      done.add(pt);
+      const alt = TASKS[pt].want;
+      const other = KINDS.find((x) => canon(topKey === "roster" ? "sub" : "roster", x.keep).every((v, i) => v === alt[i]));
+      W.$("#pfb").replaceChildren(W.el("div", { class: "callout green" }, kept,
+        W.el("p", { class: "small", style: "margin:6px 0 0" }, W.el("b", {}, "✓ 答對了。"), T.ok),
+        W.el("p", { class: "small", style: "margin:6px 0 0" }, `另一種做法：上方改成${botName}，選「${other.name}」，留下的列一樣，只是欄位左右對調。`)));
+      ptasks();
+    } else {
+      W.$("#pfb").replaceChildren(W.el("div", { class: "callout orange" }, kept,
+        W.el("p", { class: "small", style: "margin:6px 0 0" }, W.el("b", {}, "還不是任務要的。"), T.hint)));
+    }
+  }
+  W.$("#ptop").onchange = pbot;
+  W.$("#pgo").onclick = prun;
+  ptasks(); pbot();
+
+  if (location.hash.length > 1 && W.$(location.hash)) W.$(location.hash).scrollIntoView();   // 表格是讀完資料才畫的，畫完再捲一次
 });
 </script>
 </body>

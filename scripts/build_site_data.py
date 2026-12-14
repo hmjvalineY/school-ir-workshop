@@ -61,8 +61,10 @@ def build_s1():
     f = MAT / "s1" / "模擬校務資料_研習用.xlsx"
     out = {}
     for key, sh in [("roster", "學生名冊"), ("courses", "選課紀錄"), ("lp", "學習歷程"), ("exams", "段考成績"),
-                    ("plans", "計畫清單"), ("indicators", "指標登錄"), ("participation", "計畫參與")]:
+                    ("plans", "計畫清單"), ("indicators", "指標登錄"), ("participation", "計畫參與"),
+                    ("sub1", "自主學習_第一梯"), ("sub2", "自主學習_第二梯")]:   # 後兩張：附加查詢＋聯結種類練習
         rows = sheet_rows(f, sh)
+        rows = [[v.strftime("%Y-%m-%d") if hasattr(v, "strftime") else v for v in r] for r in rows]
         out[key] = {"cols": rows[0], "rows": [r for r in rows[1:] if any(v is not None for v in r)]}
     jdump(out, "s1.json")
 
