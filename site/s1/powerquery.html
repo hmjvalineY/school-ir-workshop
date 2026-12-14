@@ -17,10 +17,24 @@
   .gjoin { grid-template-columns: minmax(220px, 1fr) minmax(0, 3fr); }
   @media (max-width: 860px) { .gjoin { grid-template-columns: 1fr; } }
   @media (max-width: 1180px) { .present .gjoin { grid-template-columns: 1fr; } }  /* 投影模式字大，窄螢幕改成按鈕在上 */
+  /* C 聯結種類 */
+  #joins { scroll-margin-top: 64px; }   /* 頁首是固定的，錨點往下留一點 */
+  table.data td.nul::after { content: "null"; color: var(--faint); font-style: italic; }
+  table.data tr.lo td { background: var(--orange-bg); }
+  table.data tr.ro td { background: var(--purple-bg); }
+  .key { display: inline-block; width: .9em; height: .9em; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
+  .bar { display: flex; gap: 3px; margin: 6px 0 2px; }
+  .bar span { flex: 1; text-align: center; font-size: .72rem; border-radius: 4px; padding: 1px 0; border: 1px solid var(--line); color: var(--faint); background: #fff; }
+  .bar span.on { background: var(--green); border-color: var(--green); color: #fff; font-weight: 700; }
+  .kcard h3 { margin-bottom: 2px; }
+  .kcard dl { margin: 8px 0 0; display: grid; grid-template-columns: 2.6em 1fr; gap: 6px 6px; font-size: .88rem; }
+  .kcard dt { font-weight: 700; color: var(--green); }
+  .kcard dt.warn { color: var(--red); }
+  .kcard dd { margin: 0; }
 </style>
 </head>
 <body data-root="../" data-lab="s1/powerquery" data-time="搭配簡報第二段"
-      data-lead="Power Query 裡最重要的兩個動作：逆透視（寬表變長表）與合併查詢（兩張表用代號接起來）。按按鈕一步一步看，再回 Excel 自己做一次。">
+      data-lead="Power Query 裡最重要的兩個動作：逆透視（寬表變長表）與合併查詢（兩張表用代號接起來），以及六種聯結種類各留下哪些列。按按鈕一步一步看，再回 Excel 自己做一次。">
 <main class="wrap">
   <h2 style="margin-top:0">A　逆透視資料行：段考成績</h2>
   <div class="grid g3">
@@ -58,6 +72,33 @@
       </div>
     </div>
   </div>
+
+  <h2 id="joins">C　六種聯結種類：對不到的列，要不要留</h2>
+  <p class="small muted" style="margin-top:-4px">下面是兩張示意小表：學習歷程裡的 <b>S0O7</b> 是打錯的代號（第三個字是英文字母 O），名冊上的 <b>S006、S007</b> 沒有任何紀錄。換一種聯結種類，看合併後留下哪些列。</p>
+  <div class="grid gjoin">
+    <div class="card stack">
+      <div class="path"><span>常用</span>▸<span>合併查詢</span>▸<span>聯結種類</span></div>
+      <div class="row" id="kk"></div>
+      <div id="kinfo"></div>
+      <div class="grid g3" id="kstat"></div>
+    </div>
+    <div class="card stack">
+      <div class="grid g2">
+        <div><h3>學習歷程（上方，第一個表）</h3><div class="tablewrap" id="kl"></div></div>
+        <div><h3>學生名冊（下方，第二個表）</h3><div class="tablewrap" id="kr"></div></div>
+      </div>
+      <div><h3 id="khead">合併結果</h3><div class="tablewrap" id="kres"></div></div>
+      <p class="small muted" style="margin:0">
+        <span class="key" style="background:var(--orange-bg);border:1px solid #F3C9B8"></span>只在學習歷程（名冊對不到）
+        <span class="key" style="background:var(--purple-bg);border:1px solid #CFCBF2;margin-left:12px"></span>只在名冊（沒有任何紀錄）
+        <span style="margin-left:12px"><i class="faint">null</i>＝空值</span></p>
+    </div>
+  </div>
+  <div class="callout orange" style="margin-top:16px"><p class="small"><b>選單譯名提醒：</b>有些 Excel 版本把最後兩項都譯成「左方反向」。看括號：寫「僅第一個中的資料列」的是左方反向，寫「僅第二個中的資料列」的才是<b>右方反向</b>。</p></div>
+
+  <h3 style="margin-top:22px">左方外部以外的五種：學校裡什麼時候用</h3>
+  <div class="grid g3" id="kcards"></div>
+
   <div class="callout" style="margin-top:16px"><p class="small">完整操作步驟見 <a href="../downloads/s1/講義A_Excel_Power_Query_逐步操作.pdf" download>講義 A</a>；練習檔：<a href="../downloads/s1/模擬校務資料_研習用.xlsx" download>模擬校務資料_研習用.xlsx</a></p></div>
 </main>
 <script>
@@ -106,6 +147,92 @@ document.addEventListener("DOMContentLoaded", async () => {
   W.$("#j2").onclick = () => { jst = 2; jdraw(); };
   W.$("#j0").onclick = () => { jst = 0; jdraw(); };
   jdraw();
+
+  // ---------- C 六種聯結種類（示意小表；115-12-14 新增，對應簡報第 53–55 張） ----------
+  const KL = { cols: ["學生代號", "學年學期", "實際上傳件數"],
+    rows: [["S001", "112-1", 3], ["S002", "112-1", 2], ["S003", "112-1", 3], ["S0O7", "112-1", 1], ["S005", "112-1", 2], ["S002", "112-2", 3]] };
+  const KR = { cols: ["學生代號", "班級", "班群"],
+    rows: [["S001", "301", "自然組"], ["S002", "302", "自然組"], ["S003", "303", "社會組"], ["S005", "305", "社會組"], ["S006", "306", "社會組"], ["S007", "307", "自然組"]] };
+  // keep：只在左｜兩邊都有｜只在右
+  const KINDS = [
+    { id: "left", name: "左方外部", opt: "左方外部（第一個的所有資料列、第二個的相符資料列）", keep: [1, 1, 0],
+      note: "和學習歷程一樣 6 列。S0O7 對不到名冊，右邊三欄是 null。今天的練習資料沒有這種列，回學校用自己的資料時要檢查。" },
+    { id: "right", name: "右方外部", opt: "右方外部（第二個的所有資料列、第一個的相符資料列）", keep: [0, 1, 1],
+      note: "名冊上 6 個人都在：S006、S007 沒有紀錄，左邊三欄是 null。打錯的 S0O7 那筆紀錄不見了。S002 有兩學期，各接一次。",
+      scene: "以名冊為主，算全校每位學生的上傳件數；一件都沒上傳的學生也要算進分母。",
+      ex: "上方學習歷程、下方名冊，選右方外部。沒有紀錄的學生，上傳件數是 null，先用「取代值」改成 0，再算平均。",
+      tip: "把名冊放上方改用左方外部，結果一樣，只是欄位順序不同。" },
+    { id: "full", name: "完整外部", opt: "完整外部（來自兩者的所有資料列）", keep: [1, 1, 1],
+      note: "兩邊對不到的都留下，所以列數最多。篩選「學生代號（名冊）」是 null，就是名冊找不到的紀錄；篩選左邊「學生代號」是 null，就是沒有紀錄的學生。",
+      scene: "兩份名單對帳：教務系統名冊和學習歷程平台帳號、選課名單和實際出席名單。",
+      ex: "合併後會有兩個學生代號欄。左邊是 null＝名冊有、平台沒有（還沒開通）；右邊是 null＝平台有、名冊沒有（轉出或代號錯）。",
+      tip: "列數會比兩邊都多，這是正常的。對完帳就好，不要直接拿來做統計。", warn: true },
+    { id: "inner", name: "內部", opt: "內部（僅相符的資料列）", keep: [0, 1, 0],
+      note: "只剩 5 列：S0O7 這筆紀錄悄悄消失，S006、S007 也不見了。Excel 不會提醒你少了哪些。",
+      scene: "只要兩邊都有的資料：例如問卷回覆接名冊，只比較有填答、也在名冊上的學生。",
+      ex: "上方問卷回覆、下方名冊，選內部，再依班群算平均滿意度。",
+      tip: "對不到的列會無聲消失。用之前先做一次左方反向，確認是 0 列。", warn: true },
+    { id: "lanti", name: "左方反向", opt: "左方反向（僅第一個中的資料列）", keep: [1, 0, 0],
+      note: "只剩 1 列：S0O7。這就是要回頭修的資料，它其實是 S007 打錯了。",
+      scene: "資料品質檢查：找出學習歷程、段考成績裡，名冊對不到的紀錄。",
+      ex: "常用 ▸ 合併查詢做為新查詢，選左方反向，存成「檢查_對不到名冊」。每次全部重新整理後，看它是不是 0 列。",
+      tip: "常見原因：代號打錯（O 與 0）、大小寫或多空白、轉出生。修來源檔，不要在結果裡手改。" },
+    { id: "ranti", name: "右方反向", opt: "右方反向（僅第二個中的資料列）", keep: [0, 0, 1],
+      note: "2 列：S006、S007 在名冊上，卻沒有任何紀錄。S007 其實有上傳，只是被打成 S0O7，所以兩個反向要一起看。",
+      scene: "找出「應該有、卻沒有」的人：名冊上有、學習歷程一筆都沒有的學生。",
+      ex: "上方學習歷程、下方名冊，選右方反向，展開「學生名冊」欄取出班級，就是一份交給導師的追蹤名單。",
+      tip: "結果裡學習歷程的欄位都是 null，要展開名冊欄才看得到是誰。" },
+  ];
+  const KCOLS = [...KL.cols, "學生代號（名冊）", "班級", "班群"];
+  const NL = [null, null, null], NR = [null, null, null];
+  function kjoin(keep) {
+    const out = [];
+    for (const l of KL.rows) {
+      const ms = KR.rows.filter((r) => r[0] === l[0]);
+      if (ms.length) { if (keep[1]) ms.forEach((r) => out.push({ row: [...l, ...r], t: "both" })); }
+      else if (keep[0]) out.push({ row: [...l, ...NR], t: "lo" });
+    }
+    if (keep[2]) for (const r of KR.rows) if (!KL.rows.some((l) => l[0] === r[0])) out.push({ row: [...NL, ...r], t: "ro" });
+    return out;
+  }
+  const lonly = new Set(KL.rows.filter((l) => !KR.rows.some((r) => r[0] === l[0])).map((l) => l[0]));
+  const ronly = new Set(KR.rows.filter((r) => !KL.rows.some((l) => l[0] === r[0])).map((r) => r[0]));
+  W.table(W.$("#kl"), KL.cols, KL.rows, { rowClass: (i, r) => (lonly.has(r[0]) ? "lo" : "") });
+  W.table(W.$("#kr"), KR.cols, KR.rows, { rowClass: (i, r) => (ronly.has(r[0]) ? "ro" : "") });
+  const bar = (keep) => W.el("div", { class: "bar" }, ...["只在左", "兩邊都有", "只在右"].map((t, k) => W.el("span", { class: keep[k] ? "on" : "" }, t)));
+  let kcur = "left";
+  function kdraw() {
+    const k = KINDS.find((x) => x.id === kcur);
+    W.$$("#kk button").forEach((b) => { const on = b.dataset.k === kcur; b.className = "btn sm" + (on ? "" : " ghost"); b.setAttribute("aria-pressed", on); });
+    const res = kjoin(k.keep);
+    W.table(W.$("#kres"), KCOLS, res.map((x) => x.row), { rowClass: (i) => (res[i].t === "both" ? "" : res[i].t), cellClass: (i, j, v) => (v == null ? "nul" : "") });
+    W.$("#khead").textContent = `合併結果：${k.name}（${res.length} 列）`;
+    W.$("#kinfo").replaceChildren(
+      W.el("p", { class: "small", style: "margin:0" }, W.el("b", {}, "選單上寫："), k.opt),
+      bar(k.keep),
+      W.el("p", { class: "small", style: "margin:6px 0 0" }, k.note));
+    const d = res.length - KL.rows.length;
+    W.$("#kstat").replaceChildren(stat(KL.rows.length, "學習歷程"), stat(KR.rows.length, "名冊"),
+      stat(res.length, d === 0 ? "結果（不變）" : d > 0 ? `結果（+${d}）` : `結果（−${-d}）`, d === 0 ? "green" : d > 0 ? "purple" : "orange"));
+  }
+  W.$("#kk").replaceChildren(...KINDS.map((k) => {
+    const b = W.el("button", { class: "btn sm ghost", "data-k": k.id }, k.name);
+    b.onclick = () => { kcur = k.id; kdraw(); };
+    return b;
+  }));
+  W.$("#kcards").replaceChildren(...KINDS.filter((k) => k.scene).map((k) => {
+    const go = W.el("button", { class: "btn sm ghost", style: "margin-top:10px" }, "↑ 在上面試試");
+    go.onclick = () => { kcur = k.id; kdraw(); W.$("#joins").scrollIntoView({ behavior: "smooth" }); };
+    return W.el("div", { class: "card kcard" }, W.el("h3", {}, k.name), bar(k.keep),
+      W.el("dl", {}, W.el("dt", {}, "情境"), W.el("dd", {}, k.scene), W.el("dt", {}, "範例"), W.el("dd", {}, k.ex),
+        W.el("dt", { class: "warn" }, k.warn ? "注意" : "提示"), W.el("dd", {}, k.tip)), go);
+  }), W.el("div", { class: "card kcard callout green", style: "box-shadow:none" },
+    W.el("h3", {}, "合併完，先數列數"),
+    W.el("p", { class: "small" }, "名冊的學生代號不重複時：左方外部列數不變、內部不會變多、完整外部不會變少。"),
+    W.el("p", { class: "small" }, "數字不對，先查名冊有沒有重複的學生代號。"),
+    W.el("p", { class: "small" }, "想用真的髒資料練反向合併：", W.el("a", { href: "../s2/join.html" }, "合併與檢核：誰對不起來"), "。")));
+  kdraw();
+  if (location.hash === "#joins") W.$("#joins").scrollIntoView();   // 表格是讀完資料才畫的，畫完再捲一次
 });
 </script>
 </body>
