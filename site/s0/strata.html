@@ -56,7 +56,10 @@ document.addEventListener("DOMContentLoaded", () => {
   W.chartDefaults();
   const L = ["A 等級", "B 等級", "C 等級"];
   const PREV_MIX = [35, 45, 20], PREV_FAIL = [5, 25, 65];
-  const PRESETS = { case: [[25, 45, 30], [10, 33, 75]], mix: [[25, 45, 30], [5, 25, 65]], teach: [[35, 45, 20], [10, 33, 75]], same: [[35, 45, 20], [5, 25, 65]] };
+  const PRESETS = { case: [[25, 45, 30], [10, 34, 74]], mix: [[25, 45, 30], [5, 25, 65]], teach: [[35, 45, 20], [10, 34, 74]], same: [[35, 45, 20], [5, 25, 65]] };
+  // 小數點後一位；整數就不顯示 .0（避免四捨五入後前後數字對不起來）
+  const f1 = (v) => String(Math.round(v * 10) / 10 + 0);
+  const sg = (v) => (v > 0 ? "+" : v < 0 ? "−" : "±") + f1(Math.abs(v));
   let mix = [...PRESETS.case[0]], fail = [...PRESETS.case[1]];
   const ch = new Chart(W.$("#ch"), { type: "bar", data: { labels: L, datasets: [
     { label: "去年不及格率", data: PREV_FAIL, backgroundColor: W.color.gray },
@@ -80,16 +83,33 @@ document.addEventListener("DOMContentLoaded", () => {
     const prev = dot(PREV_MIX, PREV_FAIL), now = dot(mix, fail), cf = dot(mix, PREV_FAIL);
     const dMix = cf - prev, dPerf = now - cf;
     const stat = (cls, n, l) => W.el("div", { class: "stat " + cls }, W.el("b", {}, n), W.el("span", {}, l));
-    W.$("#stats").replaceChildren(stat("", `${prev.toFixed(0)}% → ${now.toFixed(0)}%`, "整體不及格率"),
-      stat("gold", cf.toFixed(0) + "%", "若只有生源改變"), stat("orange", (dPerf >= 0 ? "+" : "") + dPerf.toFixed(1), "同等級學生的變化（百分點）"));
+    W.$("#stats").replaceChildren(stat("", `${f1(prev)}% → ${f1(now)}%`, "整體不及格率"),
+      stat("gold", f1(cf) + "%", "若只有生源改變"), stat("orange", sg(dPerf), "同等級學生的變化（百分點）"));
     const tot = Math.abs(dMix) + Math.abs(dPerf) || 1;
     W.$("#decomp").replaceChildren(
-      W.el("div", { style: `flex-basis:${(Math.abs(dMix) / tot) * 100}%;background:#C9A227` }, Math.abs(dMix) >= 1 ? `生源 ${dMix >= 0 ? "+" : ""}${dMix.toFixed(1)}` : ""),
-      W.el("div", { style: `flex-basis:${(Math.abs(dPerf) / tot) * 100}%;background:#D85A30` }, Math.abs(dPerf) >= 1 ? `同等級 ${dPerf >= 0 ? "+" : ""}${dPerf.toFixed(1)}` : ""));
-    const share = tot > 0.05 ? Math.round((Math.abs(dMix) / tot) * 100) : 0;
-    W.$("#explain").innerHTML = Math.abs(now - prev) < 0.5 ? "整體沒有變化。" :
-      `整體變化 ${(now - prev).toFixed(1)} 個百分點：<strong>生源約占 ${share}%</strong>，同等級學生的表現變化約占 ${100 - share}%。` +
-      (Math.abs(dPerf) >= 2 ? "「這屆比較差」只說對了一部分，只開銜接課程不夠。" : "主要是生源改變，銜接課程是合理的第一步。");
+      W.el("div", { style: `flex-basis:${(Math.abs(dMix) / tot) * 100}%;background:#C9A227` }, Math.abs(dMix) >= 1 ? `生源 ${sg(dMix)}` : ""),
+      W.el("div", { style: `flex-basis:${(Math.abs(dPerf) / tot) * 100}%;background:#D85A30` }, Math.abs(dPerf) >= 1 ? `同等級 ${sg(dPerf)}` : ""));
+    // 兩個效果分開判斷方向，不能只看大小（一正一負時「占幾 %」沒有意義）
+    const big = (v) => Math.abs(v) >= 1;
+    const mixUp = dMix >= 1, mixDown = dMix <= -1, perfUp = dPerf >= 1, perfDown = dPerf <= -1;
+    let head;
+    if (!big(dMix) && !big(dPerf)) head = "整體沒有明顯變化。";
+    else {
+      head = `整體變化 ${sg(now - prev)} 個百分點（生源 ${sg(dMix)}、同等級 ${sg(dPerf)}）。`;
+      if (big(dMix) && big(dPerf) && Math.sign(dMix) === Math.sign(dPerf)) {
+        const share = Math.round((Math.abs(dMix) / tot) * 100);
+        head += `<strong>生源約占 ${share}%</strong>，同等級學生的表現變化約占 ${100 - share}%。`;
+      } else if (big(dMix) && big(dPerf)) head += "<strong>兩個效果方向相反，互相抵銷</strong>，只看整體數字會看不出來。";
+    }
+    let tail = "";
+    if (mixUp && perfUp) tail = "「這屆比較差」只說對了一部分，只開銜接課程不夠，還要往命題、銜接單元、班級下鑽。";
+    else if (mixUp && perfDown) tail = "生源確實變差，但同等級學生反而進步了，教學端是有成效的。";
+    else if (mixUp) tail = "上升主要來自生源改變，銜接課程是合理的第一步。";
+    else if (perfUp && mixDown) tail = "生源其實變好了，同等級學生卻退步，問題不在生源。";
+    else if (perfUp) tail = "生源沒有變差，上升全來自同等級學生退步，問題不在生源。";
+    else if (perfDown) tail = "同等級學生進步了" + (mixDown ? "，生源也變好，兩者都讓不及格率下降。" : "。");
+    else if (mixDown) tail = "下降主要來自生源變好，不一定是教學的成效。";
+    W.$("#explain").innerHTML = head + tail;
     ch.data.datasets[1].data = [...fail]; ch.update();
   }
   W.$$("#preset button").forEach((b) => (b.onclick = () => {
