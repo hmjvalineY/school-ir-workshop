@@ -105,7 +105,7 @@
         <span style="margin-left:12px"><i class="faint">null</i>＝空值</span></p>
     </div>
   </div>
-  <div class="callout orange" style="margin-top:16px"><p class="small"><b>選單譯名提醒：</b>中文版 Excel 的選單裡<b>找不到「右方反向」</b>，最後兩項都叫「左方反向」（翻譯錯誤）。第 5 項括號寫「僅前幾個資料列」，才是左方反向；第 6 項括號寫「<b>僅第二個中的資料列</b>」，其實就是<b>右方反向</b>。認括號、認位置，不要只看名字。</p></div>
+  <div class="callout orange" style="margin-top:16px"><p class="small"><b>兩種「左方反向」：</b>選單最後兩項都叫「左方反向」，是兩種不同的聯結，只能看括號分辨。括號寫「<b>僅前幾個資料列</b>」：留下上方表（第一個）多出來的列；括號寫「<b>僅第二個中的資料列</b>」：留下下方表（第二個）多出來的列。不要只看名字。</p></div>
 
   <h3 style="margin-top:22px">左方外部以外的五種：學校裡什麼時候用</h3>
   <div class="grid g3" id="kcards"></div>
@@ -245,13 +245,13 @@ document.addEventListener("DOMContentLoaded", async () => {
       scene: "只要兩邊都有的資料：例如問卷回覆接名冊，只比較有填答、也在名冊上的學生。",
       ex: "上方問卷回覆、下方名冊，選內部，再依班群算平均滿意度。",
       tip: "對不到的列會無聲消失。用之前先做一次左方反向，確認是 0 列。", warn: true },
-    { id: "lanti", name: "左方反向", opt: "左方反向（僅前幾個資料列）", keep: [1, 0, 0],
+    { id: "lanti", name: "左方反向（僅前幾個資料列）", opt: "左方反向（僅前幾個資料列）", keep: [1, 0, 0],
       note: "只剩 1 列：S0O7。這就是要回頭修的資料，它其實是 S007 打錯了。",
       scene: "資料品質檢查：找出學習歷程、段考成績裡，名冊對不到的紀錄。",
       ex: "常用 ▸ 合併查詢做為新查詢，選左方反向，存成「檢查_對不到名冊」。每次全部重新整理後，看它是不是 0 列。",
       tip: "常見原因：代號打錯（O 與 0）、大小寫或多空白、轉出生。修來源檔，不要在結果裡手改。" },
-    { id: "ranti", name: "右方反向", opt: "左方反向（僅第二個中的資料列）", keep: [0, 0, 1],
-      note: "選單上它也叫「左方反向」，認括號「僅第二個中的資料列」。2 列：S006、S007 在名冊上，卻沒有任何紀錄。S007 其實有上傳，只是被打成 S0O7，所以兩個反向要一起看。",
+    { id: "ranti", name: "左方反向（僅第二個中的資料列）", opt: "左方反向（僅第二個中的資料列）", keep: [0, 0, 1],
+      note: "第二種左方反向，留下名冊（下方）多出來的人。2 列：S006、S007 在名冊上，卻沒有任何紀錄。S007 其實有上傳，只是被打成 S0O7，所以兩種左方反向要一起看。",
       scene: "找出「應該有、卻沒有」的人：名冊上有、學習歷程一筆都沒有的學生。",
       ex: "上方學習歷程、下方名冊，選最後一項「左方反向（僅第二個中的資料列）」，展開「學生名冊」欄取出班級，就是一份交給導師的追蹤名單。",
       tip: "結果裡學習歷程的欄位都是 null，要展開名冊欄才看得到是誰。" },
@@ -350,7 +350,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     { name: "任務 2　哪些繳交紀錄對不到名冊？", want: [0, 0, 1],
       goal: "找出計畫書繳交裡，學生代號在名冊上找不到的紀錄。",
       hint: "要留下的是「只在計畫書繳交、名冊找不到」的列。",
-      ok: "2 列：S1O3 其實是 S103（第三個字被打成英文字母 O）；S301 是剛轉入、名冊還沒更新的學生。修好來源檔後，任務 1 的未繳名單會剩 19 人。兩個反向要一起看。" },
+      ok: "2 列：S1O3 其實是 S103（第三個字被打成英文字母 O）；S301 是剛轉入、名冊還沒更新的學生。修好來源檔後，任務 1 的未繳名單會剩 19 人。兩種左方反向要一起看。" },
     { name: "任務 3　每份計畫書都接上班級，對不到的也要留", want: [0, 1, 1],
       goal: "以計畫書繳交為主接上班級（要做各班主題統計），一份都不能少。",
       hint: "以計畫書繳交為主、全部都要留；名冊只是用來補班級。",
@@ -401,7 +401,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       const other = KINDS.find((x) => canon(topKey === "roster" ? "sub" : "roster", x.keep).every((v, i) => v === alt[i]));
       W.$("#pfb").replaceChildren(W.el("div", { class: "callout green" }, kept,
         W.el("p", { class: "small", style: "margin:6px 0 0" }, W.el("b", {}, "✓ 答對了。"), T.ok),
-        W.el("p", { class: "small", style: "margin:6px 0 0" }, `另一種做法：上方改成${botName}，選「${other.name}」${other.id === "ranti" ? "（選單上是「" + other.opt + "」）" : ""}，留下的列一樣，只是欄位左右對調。`)));
+        W.el("p", { class: "small", style: "margin:6px 0 0" }, `另一種做法：上方改成${botName}，選「${other.name}」，留下的列一樣，只是欄位左右對調。`)));
       ptasks();
     } else {
       W.$("#pfb").replaceChildren(W.el("div", { class: "callout orange" }, kept,
