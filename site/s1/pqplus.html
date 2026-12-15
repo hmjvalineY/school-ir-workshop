@@ -455,7 +455,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       nr("進位 ▸ 向上四捨五入", "向上四捨五入", (r) => Math.ceil(r[3] / 18), 'Table.AddColumn(已新增除, "向上四捨五入", each Number.RoundUp([除]), Int64.Type)', "中文版叫「向上四捨五入」，其實是<b>無條件進位</b>到整數：0.56 → 1。"),
       nr("進位 ▸ 向下四捨五入", "向下四捨五入", (r) => Math.floor(r[3] / 18), 'Table.AddColumn(已新增除, "向下四捨五入", each Number.RoundDown([除]), Int64.Type)', "其實是<b>無條件捨去</b>：0.94 → 0。"),
       nr("標準 ▸ 模數 4", "模數", (r) => r[3] % 4, 'Table.AddColumn(已變更類型, "模數", each Number.Mod([出席次數], 4), type number)', "除以 4 的餘數；和整除一起用來分組、輪值。"),
-      nr("資訊 ▸ 是奇數", "是奇數", (r) => (r[3] % 2 === 1 ? "TRUE" : "FALSE"), 'Table.AddColumn(已變更類型, "是奇數", each Number.IsOdd([出席次數]), type logical)', "座號是奇數的分 A 組，偶數分 B 組。"),
+      nr("資訊 ▸ 是奇數", "是奇數", (r) => (r[3] % 2 === 1 ? "TRUE" : "FALSE"), 'Table.AddColumn(已變更類型, "是奇數", each Number.IsOdd([出席次數]), type logical)', "判斷出席次數是不是奇數，結果是 TRUE／FALSE（邏輯值）。同一招換成「座號」欄，就能把奇數號分 A 組、偶數號分 B 組。"),
       { label: "統計資料 ▸ 平均（整欄一個數）", run: () => ({ cols: ["社團表現 的平均"], rows: [[round(W.mean(L.rows.map((r) => r[4])), 4)]], chg: [0], head: "結果：一個值",
         m: "List.Average(已變更類型[社團表現])", note: "統計資料是對整欄算一個數，查詢的結果會變成單一值：拿來檢查用，通常不要接在主查詢後面。" }) },
     ],
