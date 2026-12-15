@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Power BI 進階功能</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/site.css">
+<script src="../assets/js/common.js"></script>
+<style>
+  h2[id] { scroll-margin-top: 64px; }
+  .toc { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+  .toc a { font-size: .82rem; text-decoration: none; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; color: var(--navy); }
+  .path { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: .85rem; }
+  .path span { background: #E7ECF5; color: var(--navy); border-radius: 6px; padding: 2px 8px; font-weight: 600; }
+  pre.f { margin: 0; font-size: .8rem; white-space: pre-wrap; word-break: break-all; }
+  .lbl { font-size: .8rem; font-weight: 700; color: var(--muted); margin: 0 0 4px; }
+  .note { font-size: .88rem; margin: 0; }
+  .ok { color: var(--green); font-weight: 700; }
+  .no { color: var(--orange); font-weight: 700; }
+  .ans { display: grid; grid-template-columns: 1fr 9em 6em; gap: 8px; align-items: center; font-size: .9rem; }
+  .ans input { width: 100%; }
+  .inl { display: inline-flex; gap: 6px; align-items: center; font-size: .86rem; }
+  .verdict { border-radius: 8px; padding: 10px 12px; font-size: .9rem; }
+  .verdict.good { background: var(--green-bg); color: var(--green); }
+  .verdict.bad { background: var(--orange-bg); color: var(--orange); }
+  table.data td.hit { background: var(--orange-bg) !important; color: var(--orange); font-weight: 700; }
+  table.data td.c-r { background: #FFE3DE !important; } table.data td.c-y { background: #FDF3E0 !important; } table.data td.c-g { background: #E2F3EF !important; }
+  .model { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; align-items: center; font-size: .82rem; }
+  .tb { border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  .tb b { display: block; background: var(--navy); color: #fff; padding: 3px 8px; border-radius: 7px 7px 0 0; }
+  .tb.hub b { background: var(--orange); }
+  .tb span { display: block; padding: 1px 8px; color: var(--muted); }
+  .rel { font-size: .82rem; display: flex; gap: 6px; align-items: center; }
+  .tree { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-start; }
+  .lvl { min-width: 190px; display: flex; flex-direction: column; gap: 6px; }
+  .node { border: 1px solid var(--line); border-radius: 8px; background: #fff; padding: 6px 8px; font-size: .84rem; cursor: pointer; text-align: left; font: inherit; }
+  .node.on { border-color: var(--orange); background: var(--orange-bg); }
+  .node i { display: block; height: 6px; background: var(--navy); border-radius: 3px; margin-top: 4px; }
+  .ki { display: grid; grid-template-columns: 1fr 70px; gap: 6px; font-size: .86rem; align-items: center; }
+  .ki i { display: block; height: 16px; background: var(--purple); border-radius: 3px; }
+  .lic td:first-child { font-weight: 600; }
+  table.data.lic td, table.data.lic th { white-space: normal; min-width: 7em; }
+</style>
+</head>
+<body data-root="../" data-lab="s1/pbiplus" data-time="搭配簡報 Power BI 進階（課後自學）"
+      data-lead="Power BI Desktop 的九個進階功能，在瀏覽器裡模擬：關聯、資料類型與排序、DAX 量值、設定格式化的條件、散佈圖與小倍數、參數、分解樹狀結構、關鍵影響因數、資料列層級安全性；最後整理哪些免費、哪些要付費。">
+<main class="wrap">
+  <div class="callout" style="margin-bottom:14px"><p class="small" style="margin:0">練習檔：<a href="../downloads/s1/視覺化進階練習.xlsx" download>視覺化進階練習.xlsx</a>。Power BI Desktop：常用 ▸ Excel 活頁簿 ▸ 瀏覽… ▸ 下一步 ▸ 勾 學生名冊、學習歷程、段考成績、導師名單、認證狀態對照 ▸ Load（載入）。</p></div>
+  <nav class="toc" id="toc"></nav>
+
+  <h2 id="model">1　建立關聯：用模型代替合併查詢</h2>
+  <div class="grid g2">
+    <div class="card stack">
+      <div class="path"><span>模型化</span>▸<span>管理關聯性</span></div>
+      <p class="small">練習檔載入時 Power BI 已自動偵測出這 4 條關聯。關掉一條，看右邊的表怎麼變。</p>
+      <div class="model">
+        <div class="tb"><b>學習歷程</b><span>學生代號 *</span><span>認證狀態 *</span></div>
+        <div class="tb hub"><b>學生名冊</b><span>學生代號 1</span><span>班級 *</span></div>
+        <div class="tb"><b>導師名單</b><span>班級 1</span><span>導師</span></div>
+        <div class="tb"><b>認證狀態對照</b><span>認證狀態 1</span><span>排序</span></div>
+        <div></div>
+        <div class="tb"><b>段考成績</b><span>學生代號 *</span><span>數學 …</span></div>
+      </div>
+      <div id="mRels" class="stack"></div>
+    </div>
+    <div class="card stack"><p class="lbl">資料表視覺效果：導師（導師名單）× 上傳率（學習歷程的量值）</p><div class="tablewrap" id="mTbl"></div><p class="note" id="mNote"></p></div>
+  </div>
+
+  <h2 id="type">2　資料類型與依資料行排序</h2>
+  <div class="grid g2">
+    <div class="card stack">
+      <p class="lbl">學年學期的資料類型</p><div class="seg" id="tType"></div>
+      <div class="tablewrap" id="tTbl"></div>
+      <p class="note" id="tNote"></p>
+    </div>
+    <div class="card stack">
+      <div class="path"><span>選取 認證狀態</span>▸<span>資料行工具</span>▸<span>依資料行排序</span>▸<span>排序</span></div>
+      <label class="inl"><input type="checkbox" id="tSort"> 依資料行排序（排序欄）</label>
+      <div style="height:200px"><canvas id="tCh"></canvas></div>
+    </div>
+  </div>
+
+  <h2 id="dax">3　DAX 量值：上傳率要寫成量值</h2>
+  <div class="grid g2">
+    <div class="card stack">
+      <div class="seg" id="xKind"></div>
+      <pre class="f mono" id="xCode"></pre>
+      <p class="note" id="xNote"></p>
+      <p class="lbl">放進視覺效果的維度</p><div class="seg" id="xDim"></div>
+    </div>
+    <div class="card"><div class="tablewrap" id="xTbl"></div></div>
+  </div>
+
+  <h2 id="format">4　設定格式化的條件、卡片與 KPI</h2>
+  <div class="grid g2">
+    <div class="card stack">
+      <div class="path"><span>資料行：上傳率 ▾</span>▸<span>設定格式化的條件</span>▸<span>背景色彩</span>▸<span>格式樣式：規則</span></div>
+      <p class="small">規則：紅 &lt; <input id="fR" value="0.7" style="width:4em">、黃 &lt; <input id="fY" value="0.85" style="width:4em">、其餘綠。</p>
+      <p class="lbl">規則的值類型</p><div class="seg" id="fKind"></div>
+      <p class="note" id="fNote"></p>
+      <div class="grid g2">
+        <div class="stat"><b id="fCard"></b><span>卡片：上傳率</span></div>
+        <div class="stat"><b id="fKpi"></b><span id="fKpiL"></span></div>
+      </div>
+    </div>
+    <div class="card"><div class="tablewrap" id="fTbl"></div></div>
+  </div>
+
+  <h2 id="scatter">5　散佈圖與小倍數</h2>
+  <div class="grid g2">
+    <div class="card stack"><p class="lbl">散佈圖：值＝學生代號、X 軸＝入學成績、Y 軸＝數學（平均）、圖例＝入學成績分組</p><div style="height:300px"><canvas id="sCh"></canvas></div><p class="note" id="sNote"></p></div>
+    <div class="card stack"><p class="lbl">群組直條圖＋小倍數：X 軸＝學年學期、Y 軸＝上傳率、小倍數＝入學成績分組</p><div class="grid g3" id="sm"></div><p class="note">三組並排：C 組每學期都低，不是某一學期的問題。</p></div>
+  </div>
+
+  <h2 id="param">6　參數：門檻拉桿</h2>
+  <div class="grid g2">
+    <div class="card stack">
+      <div class="path"><span>模型化</span>▸<span>新增參數</span>▸<span>數值範圍</span></div>
+      <p class="small">名稱「門檻」、整數、最小值 50、最大值 100、遞增 5、預設 70，勾「在本頁新增交叉分析篩選器」。再新增量值：</p>
+      <pre class="f mono">未達門檻人數 = COUNTROWS(FILTER(VALUES('學生名冊'[學生代號]),
+                 [上傳率] &lt; [門檻 值] / 100))</pre>
+      <label class="inl">門檻（交叉分析篩選器）<input type="range" id="qTh" min="50" max="100" step="5" value="70"><b id="qThV"></b></label>
+      <div class="stat orange"><b id="qN"></b><span>卡片：未達門檻人數</span></div>
+    </div>
+    <div class="card stack"><p class="lbl" id="qHead"></p><div class="tablewrap" id="qTbl" style="max-height:320px"></div></div>
+  </div>
+
+  <h2 id="decomp">7　分解樹狀結構：讓 AI 幫你下鑽</h2>
+  <div class="card stack">
+    <p class="small">分析＝上傳率；說明依據＝入學成績分組、班級、班群。點節點旁的選項展開下一層：「低值／高值」是 AI 分割，會自動挑差距最大的欄位。</p>
+    <div class="tree" id="dTree"></div>
+    <p class="note" id="dNote"></p>
+  </div>
+
+  <h2 id="ki">8　關鍵影響因數：什麼跟某個認證狀態有關</h2>
+  <div class="grid g2">
+    <div class="card stack">
+      <p class="small">分析＝認證狀態；說明依據＝入學成績分組、班群、班級（先改成文字）。</p>
+      <p class="lbl">有什麼會影響 認證狀態 成為…</p><div class="seg" id="kT"></div>
+      <div class="ki" id="kOut"></div>
+    </div>
+    <div class="card stack"><p class="note" id="kNote"></p>
+      <div class="callout small">倍數＝這一群人裡該狀態的比例 ÷ 其他人的比例（Power BI 的算法更細，數字會略有不同）。<b>相關，不是因果</b>：它只看你放進去的欄位。</div></div>
+  </div>
+
+  <h2 id="rls">9　資料列層級安全性：導師只看自己班</h2>
+  <div class="grid g2">
+    <div class="card stack">
+      <div class="path"><span>模型化</span>▸<span>管理角色</span>▸<span>新增：導師</span>▸<span>資料表：導師名單</span>▸<span>切換至 DAX 編輯器</span></div>
+      <pre class="f mono">[導師Email] = USERPRINCIPALNAME()</pre>
+      <p class="lbl">模型化 ▸ 檢視身分（以角色身分檢視）</p>
+      <label class="inl"><input type="checkbox" id="rRole" checked> 導師</label>
+      <label class="inl"><input type="checkbox" id="rOther" checked> 其他使用者 <select id="rWho"></select></label>
+      <div class="verdict" id="rOut"></div>
+    </div>
+    <div class="card"><div class="tablewrap" id="rTbl"></div></div>
+  </div>
+
+  <h2 id="license">10　授權：哪些免費、哪些要付費</h2>
+  <div class="grid g2">
+    <div class="card stack">
+      <p class="small">勾選你想做的事：</p>
+      <div id="lNeeds" class="stack"></div>
+      <div class="verdict" id="lOut"></div>
+    </div>
+    <div class="card stack">
+      <div class="tablewrap"><table class="data lic"><thead><tr><th>想做的事</th><th>Power BI</th><th>Data Studio</th></tr></thead><tbody id="lTbl"></tbody></table></div>
+      <p class="small faint">Power BI Pro 美國牌價每人每月 US$14、PPU US$24（年繳）；教育機構另有優惠價。Microsoft 365 A5 內含教職員 Pro，A1／A3 沒有。報表放在 Fabric F64 以上容量時，免費使用者也能看。依據：Microsoft Learn（2026 年 11–12 月更新）。</p>
+    </div>
+  </div>
+
+  <h2 id="practice">11　實作：對答案（簡報 CHECKPOINT 延伸 B）</h2>
+  <div class="grid g2">
+    <div class="card stack">
+      <p class="small">用練習檔在 Power BI Desktop 做，或用上面的模擬算出來；填好按「對答案」。</p>
+      <div class="ans" id="pq"></div>
+      <div class="row"><button class="btn green" id="pgo">對答案</button><button class="btn ghost sm" id="pshow">看答案</button></div>
+    </div>
+    <div class="card stack" id="phint"></div>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+  W.chartDefaults();
+  const V = await W.json("vizplus.json");
+  const RO = V.roster.rows, LP = V.lp.rows, EX = V.exams.rows, TE = V.teachers.rows, ST = V.status.rows;
+  const stu = new Map(RO.map((r) => [r[0], r]));            // 學生代號, 入學學年, 班級, 班群, 入學成績分組, 入學成績
+  const tByC = new Map(TE.map((r) => [r[0], r]));           // 班級, 導師, 導師Email
+  const rate = (rows) => W.sum(rows.map((r) => r[3])) / W.sum(rows.map((r) => r[2]));   // 學習歷程：代號, 學期, 應, 實際, 認證
+  const pct2 = (v) => (isNaN(v) ? "—" : (v * 100).toFixed(2) + "%");
+  const groupBy = (rows, f) => { const m = new Map(); for (const r of rows) { const k = f(r); if (!m.has(k)) m.set(k, []); m.get(k).push(r); } return new Map([...m].sort((a, b) => String(a[0]).localeCompare(String(b[0])))); };
+  const seg = (box, items, cur, on) => { box.innerHTML = ""; items.forEach((t, k) => box.append(W.el("button", { "aria-pressed": k === cur, onclick: () => on(k) }, t))); };
+  const S = (r) => stu.get(r[0]);
+  const ALL = rate(LP);
+
+  // ---------- 1 關聯 ----------
+  const RELS = [["學習歷程 → 學生名冊（學生代號）", true], ["學生名冊 → 導師名單（班級）", true], ["學習歷程 → 認證狀態對照（認證狀態）", true], ["段考成績 → 學生名冊（學生代號）", true]];
+  function mDraw() {
+    const ok1 = RELS[0][1], ok2 = RELS[1][1];
+    const rows = TE.map(([c, name]) => { const rs = ok1 && ok2 ? LP.filter((r) => S(r)[2] === c) : LP; return [name, c, pct2(rate(rs))]; });
+    W.table(W.$("#mTbl"), ["導師", "班級", "上傳率"], rows, { cellClass: (i, j) => (j === 2 && !(ok1 && ok2) ? "hit" : "") });
+    W.$("#mNote").innerHTML = ok1 && ok2 ? "篩選從導師名單（1）→ 學生名冊 → 學習歷程（*）一路往下流，每位導師看到自己班。"
+      : `關聯斷了：導師名單篩不到學習歷程，<b>每一列都顯示總計 ${pct2(ALL)}</b>。看到每列數字都一樣，先檢查關聯。`;
+  }
+  RELS.forEach((r, k) => W.$("#mRels").append(W.el("label", { class: "rel" }, W.el("input", { type: "checkbox", checked: true, onchange: (e) => { RELS[k][1] = e.target.checked; mDraw(); } }), r[0], W.el("span", { class: "small faint" }, "作用中"))));
+  mDraw();
+
+  // ---------- 2 類型與排序 ----------
+  let tt = 0;
+  function tDraw() {
+    seg(W.$("#tType"), ["自動偵測：日期", "改成文字"], tt, (k) => { tt = k; tDraw(); });
+    const sems = ["111-1", "111-2", "112-1", "112-2"];
+    W.table(W.$("#tTbl"), ["原始值", "顯示成", "放進視覺效果"], sems.map((s) => tt ? [s, s, s] : [s, `日期：${s.split("-")[0]} 年 ${s.split("-")[1]} 月`, "年 ▸ 季 ▸ 月 ▸ 日 階層"]),
+      { cellClass: (i, j) => (!tt && j > 0 ? "hit" : "") });
+    W.$("#tNote").innerHTML = tt ? "常用 ▸ 轉換資料 ▸ 欄位左上角型態圖示 ▸ 文字 ▸ 取代目前的步驟 ▸ 關閉並套用。班級 301 也要從整數改成文字。"
+      : "「111-1」被當成 111 年 1 月：學年學期會被拆成年、季、月的階層，班級 301 也會被當成整數（關鍵影響因數會出現「班級超過 306」）。";
+  }
+  tDraw();
+  const cnt = groupBy(LP, (r) => r[4]);
+  const order = new Map(ST.map((r) => [r[0], r[1]]));
+  const tCh = new Chart(W.$("#tCh"), { type: "bar", data: { labels: [], datasets: [{ data: [], backgroundColor: W.color.navy }] }, options: { plugins: { legend: { display: false } } } });
+  function tSort() {
+    const keys = [...cnt.keys()].sort(W.$("#tSort").checked ? (a, b) => order.get(a) - order.get(b) : (a, b) => (a < b ? -1 : 1));
+    tCh.data.labels = keys; tCh.data.datasets[0].data = keys.map((k) => cnt.get(k).length); tCh.update();
+  }
+  W.$("#tSort").onchange = tSort; tSort();
+
+  // ---------- 3 DAX ----------
+  let xk = 0, xd = 0;
+  const XD = [["入學成績分組", (r) => S(r)[4]], ["班級", (r) => S(r)[2]], ["學年學期", (r) => r[1]]];
+  function xDraw() {
+    seg(W.$("#xKind"), ["新增資料行（每一列算）", "新增量值"], xk, (k) => { xk = k; xDraw(); });
+    seg(W.$("#xDim"), XD.map((d) => d[0]), xd, (k) => { xd = k; xDraw(); });
+    W.$("#xCode").textContent = xk ? "上傳率 = DIVIDE(SUM('學習歷程'[實際上傳件數]), SUM('學習歷程'[應上傳件數]))"
+      : "上傳率_列 = DIVIDE('學習歷程'[實際上傳件數], '學習歷程'[應上傳件數])   ← 計算資料行";
+    const g = groupBy(LP, XD[xd][1]);
+    const f = (rs) => (xk ? pct2(rate(rs)) : (W.sum(rs.map((r) => r[3] / r[2])) * 100).toLocaleString("zh-TW", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "%");
+    const rows = [...g].map(([k, rs]) => [k, f(rs)]); rows.push(["總計", f(LP)]);
+    W.table(W.$("#xTbl"), [XD[xd][0], xk ? "上傳率（量值）" : "上傳率_列 的總和"], rows, { cellClass: (i, j) => (j === 1 && !xk ? "hit" : "") });
+    W.$("#xNote").innerHTML = xk ? "量值依視覺效果目前的篩選即時算：放到哪個維度都對。DIVIDE 在分母是 0 時回傳空白，不會出錯。"
+      : "計算資料行每一列算好存在表裡，放進視覺效果<b>預設會加總</b>：1200 列的比率加起來毫無意義。";
+  }
+  xDraw();
+
+  // ---------- 4 格式 ----------
+  let fk = 1;
+  const byC = groupBy(LP, (r) => S(r)[2]);
+  const cr = [...byC].map(([c, rs]) => [c, rate(rs)]);
+  function fDraw() {
+    seg(W.$("#fKind"), ["百分比", "數字"], fk, (k) => { fk = k; fDraw(); });
+    const r = parseFloat(W.$("#fR").value), y = parseFloat(W.$("#fY").value);
+    const lo = Math.min(...cr.map((x) => x[1])), hi = Math.max(...cr.map((x) => x[1]));
+    const val = (v) => (fk ? v : ((v - lo) / (hi - lo)) * 100);    // 「百分比」＝在最小到最大之間的位置（0–100）
+    const color = (v) => (val(v) < r ? "c-r" : val(v) < y ? "c-y" : "c-g");
+    W.table(W.$("#fTbl"), ["班級", "上傳率"], cr.map(([c, v]) => [c, pct2(v)]), { cellClass: (i, j) => (j === 1 ? color(cr[i][1]) : "") });
+    W.$("#fNote").innerHTML = fk ? "選「數字」：0.7 就是 70%，顏色照上傳率本身。"
+      : `選「百分比」：0.7 被解讀成「在最小值 ${pct2(lo)} 到最大值 ${pct2(hi)} 之間的位置」，而且填 0.7 只有 0.7%……幾乎全部變綠。要填 70 才是 70% 的位置，但那還是位置、不是上傳率。`;
+    W.$("#fCard").textContent = pct2(ALL);
+    const last = rate(LP.filter((x) => x[1] === "112-2"));
+    W.$("#fKpi").textContent = pct2(last);
+    W.$("#fKpiL").innerHTML = `KPI：112-2 上傳率<br>目標 90%：${last >= 0.9 ? "✓ 達標" : "✗ 差 " + ((0.9 - last) * 100).toFixed(2) + " 個百分點"}`;
+  }
+  ["#fR", "#fY"].forEach((s) => W.$(s).addEventListener("input", fDraw)); fDraw();
+
+  // ---------- 5 散佈圖、小倍數 ----------
+  const mAvg = new Map([...groupBy(EX, (r) => r[0])].map(([k, rs]) => [k, W.mean(rs.map((r) => r[4]))]));
+  const GC = { A: W.color.green, B: W.color.navy, C: W.color.orange };
+  new Chart(W.$("#sCh"), { type: "scatter", data: { datasets: ["A", "B", "C"].map((g) => ({ label: g + " 組", backgroundColor: GC[g], pointRadius: 3,
+    data: RO.filter((r) => r[4] === g).map((r) => ({ x: r[5], y: mAvg.get(r[0]), id: r[0] })) })) },
+    options: { scales: { x: { title: { display: true, text: "入學成績" } }, y: { title: { display: true, text: "數學（平均）" } } },
+      plugins: { tooltip: { callbacks: { label: (c) => `${c.raw.id}：入學 ${c.raw.x}、數學 ${c.raw.y.toFixed(1)}` } } } } });
+  const xs = RO.map((r) => r[5]), ys = RO.map((r) => mAvg.get(r[0])), mx = W.mean(xs), my = W.mean(ys);
+  const rr = W.sum(xs.map((x, i) => (x - mx) * (ys[i] - my))) / Math.sqrt(W.sum(xs.map((x) => (x - mx) ** 2)) * W.sum(ys.map((y) => (y - my) ** 2)));
+  W.$("#sNote").innerHTML = `相關係數 r ≈ ${rr.toFixed(2)}：入學成績高的學生數學也高。<b>相關不等於因果</b>，不能直接拿來比老師（Q3）。`;
+  ["A", "B", "C"].forEach((g) => {
+    const box = W.el("div", {}, W.el("p", { class: "lbl", style: "text-align:center" }, g + " 組"), W.el("div", { style: "height:150px" }, W.el("canvas", {})));
+    W.$("#sm").append(box);
+    const sems = ["111-1", "111-2", "112-1", "112-2"];
+    new Chart(W.$("canvas", box), { type: "bar", data: { labels: sems.map((s) => s.slice(2)), datasets: [{ data: sems.map((s) => rate(LP.filter((r) => r[1] === s && S(r)[4] === g)) * 100), backgroundColor: GC[g] }] },
+      options: { plugins: { legend: { display: false } }, scales: { y: { min: 0, max: 100, ticks: { stepSize: 25 } } } } });
+  });
+
+  // ---------- 6 參數 ----------
+  const sr = [...groupBy(LP, (r) => r[0])].map(([k, rs]) => [k, S(rs[0])[2], S(rs[0])[4], rate(rs)]);
+  function qDraw() {
+    const th = +W.$("#qTh").value; W.$("#qThV").textContent = th;
+    const low = sr.filter((x) => x[3] < th / 100 - 1e-9).sort((a, b) => a[3] - b[3]);
+    W.$("#qN").textContent = low.length;
+    W.$("#qHead").textContent = `上傳率低於 ${th}% 的學生（${low.length} 人）`;
+    W.table(W.$("#qTbl"), ["學生代號", "班級", "入學成績分組", "四學期上傳率"], low.map((x) => [x[0], x[1], x[2], W.pct(x[3])]), { max: 60 });
+  }
+  W.$("#qTh").addEventListener("input", qDraw); qDraw();
+
+  // ---------- 7 分解樹 ----------
+  const DIMS = [["入學成績分組", (r) => S(r)[4]], ["班級", (r) => S(r)[2]], ["班群", (r) => S(r)[3]]];
+  let path = [];   // [{dim, key}]
+  function dTree() {
+    const box = W.$("#dTree"); box.innerHTML = "";
+    let rows = LP;
+    const lv0 = W.el("div", { class: "lvl" }, W.el("div", { class: "node on" }, W.el("b", {}, "上傳率"), W.el("div", {}, pct2(rows.length ? rate(rows) : NaN))));
+    box.append(lv0);
+    const used = new Set();
+    path.forEach((p, d) => {
+      const g = [...groupBy(rows, DIMS[p.dim][1])].map(([k, rs]) => [k, rate(rs), rs]).sort((a, b) => a[1] - b[1]);
+      const lv = W.el("div", { class: "lvl" }, W.el("p", { class: "lbl" }, DIMS[p.dim][0] + (p.ai ? `（AI 分割：${p.ai}）` : "")));
+      g.forEach(([k, v]) => lv.append(W.el("button", { class: "node" + (k === p.key ? " on" : ""), onclick: () => { path = path.slice(0, d + 1); path[d].key = k; dTree(); } },
+        `${k}　${pct2(v)}`, W.el("i", { style: `width:${v * 100}%` }))));
+      box.append(lv);
+      used.add(p.dim);
+      rows = rows.filter((r) => DIMS[p.dim][1](r) === p.key);
+    });
+    const rest = DIMS.map((d, k) => k).filter((k) => !used.has(k));
+    if (rest.length) {
+      const ai = (hi) => { let best = null; for (const k of rest) { const g = [...groupBy(rows, DIMS[k][1])].map(([key, rs]) => [key, rate(rs)]); const pick = g.sort((a, b) => (hi ? b[1] - a[1] : a[1] - b[1]))[0];
+        if (!best || (hi ? pick[1] > best.v : pick[1] < best.v)) best = { dim: k, key: pick[0], v: pick[1] }; } path.push({ dim: best.dim, key: best.key, ai: hi ? "高值" : "低值" }); dTree(); };
+      const menu = W.el("div", { class: "lvl" }, W.el("p", { class: "lbl" }, "＋ 展開下一層"),
+        W.el("button", { class: "btn sm orange", onclick: () => ai(false) }, "低值（AI 分割）"), W.el("button", { class: "btn sm ghost", onclick: () => ai(true) }, "高值（AI 分割）"),
+        ...rest.map((k) => W.el("button", { class: "btn sm ghost", onclick: () => { const g = [...groupBy(rows, DIMS[k][1])].sort((a, b) => rate(a[1]) - rate(b[1])); path.push({ dim: k, key: g[0][0] }); dTree(); } }, DIMS[k][0])));
+      box.append(menu);
+    }
+    if (path.length) box.append(W.el("div", { class: "lvl" }, W.el("button", { class: "btn sm ghost", onclick: () => { path = []; dTree(); } }, "重來")));
+    const n = new Set(rows.map((r) => r[0])).size;
+    W.$("#dNote").innerHTML = path.length ? `目前這一群：${n} 位學生、上傳率 ${pct2(rate(rows))}。` + (n < 10 ? "<b>人數很少</b>：AI 分割容易挑到人數少的極端組，結論要回頭看人數。" : "")
+      : "先按「低值（AI 分割）」：它會直接挑出入學成績分組 C。";
+  }
+  dTree();
+
+  // ---------- 8 關鍵影響因數 ----------
+  const KS = ["已認證", "部分認證", "未認證"];
+  let kt = 1;
+  function kDraw() {
+    seg(W.$("#kT"), KS, kt, (k) => { kt = k; kDraw(); });
+    const target = KS[kt], hit = (r) => r[4] === target;
+    const out = [];
+    for (const [name, f] of [["入學成績分組", (r) => S(r)[4]], ["班群", (r) => S(r)[3]], ["班級", (r) => S(r)[2]]]) {
+      for (const [k, rs] of groupBy(LP, f)) {
+        const others = LP.filter((r) => f(r) !== k);
+        const a = rs.filter(hit).length / rs.length, b = others.filter(hit).length / others.length;
+        if (b > 0 && a / b > 1.05) out.push([`${name} 為 ${k}`, a / b, a]);
+      }
+    }
+    out.sort((x, y) => y[1] - x[1]);
+    const box = W.$("#kOut"); box.innerHTML = "";
+    const mx = Math.max(...out.map((x) => x[1]), 1);
+    out.slice(0, 6).forEach(([lab, x, a]) => box.append(W.el("div", {}, W.el("div", { class: "small" }, `${lab}（${(a * 100).toFixed(1)}%）`), W.el("i", { style: `width:${(x / mx) * 100}%` })), W.el("b", {}, x.toFixed(2) + "x")));
+    if (!out.length) box.append(W.el("p", { class: "small" }, "沒有明顯的因素。"));
+    const base = LP.filter(hit).length / LP.length;
+    W.$("#kNote").innerHTML = `全部 1200 筆裡「${target}」佔 ${(base * 100).toFixed(1)}%。` + (out[0] ? `最有關的是 <b>${out[0][0]}</b>：比例是其他人的 ${out[0][1].toFixed(2)} 倍。` : "");
+  }
+  kDraw();
+
+  // ---------- 9 RLS ----------
+  W.$("#rWho").append(...[...TE.map((r) => r[2]), "principal@example.edu.tw"].map((e, k) => W.el("option", { selected: e === "t303@example.edu.tw" }, e)));
+  function rDraw() {
+    const role = W.$("#rRole").checked, other = W.$("#rOther").checked, who = other ? W.$("#rWho").value : "（你自己的帳號）";
+    const rows = role ? LP.filter((r) => tByC.get(S(r)[2])[2] === who) : LP;
+    const g = groupBy(rows, (r) => S(r)[2]);
+    W.table(W.$("#rTbl"), ["班級", "學生數", "上傳率"], [...g].map(([c, rs]) => [c, new Set(rs.map((r) => r[0])).size, pct2(rate(rs))]));
+    const v = W.$("#rOut");
+    v.className = "verdict " + (role && rows.length ? "good" : role ? "bad" : "bad");
+    v.innerHTML = !role ? "沒有套用角色：看到全部 8 個班。" : rows.length ? `目前的檢視身分為: 導師（${who}）→ 只剩 ${[...g.keys()].join("、")} 班。測完按畫面上方「停止檢視」。`
+      : `${who} 不在導師名單裡：套用角色後一列都看不到。`;
+  }
+  ["#rRole", "#rOther", "#rWho"].forEach((s) => W.$(s).addEventListener("change", rDraw)); rDraw();
+
+  // ---------- 10 授權 ----------
+  const LIC = [
+    ["自己做報表、匯出 PDF／PowerPoint", "免費（Power BI Desktop）", "免費", 0],
+    ["公開網頁：免登入就能看", "免費授權：發佈至網路（我的工作區）；需管理員開啟；不支援 RLS", "免費：知道連結的任何人", 0],
+    ["只給特定人看（指定帳號、SharePoint／Teams 內嵌）", "付費：分享者與觀看者都要 Pro 或 PPU", "免費：指定帳號、限校內網域", 1],
+    ["讓同事一起編輯", "付費：工作區成員要 Pro 或 PPU", "免費：加為編輯者", 1],
+    ["每人只看自己的資料", "付費：RLS 要發行並分享（Pro）", "免費：依電子郵件篩選", 1],
+    ["固定時間寄報表", "付費：電子郵件訂閱要 Pro", "免費：排定傳送時間", 1],
+  ];
+  W.$("#lTbl").innerHTML = LIC.map((r) => `<tr><td>${r[0]}</td><td class='${r[3] ? "hit" : ""}'>${r[1]}</td><td>${r[2]}</td></tr>`).join("");
+  LIC.forEach((r, k) => W.$("#lNeeds").append(W.el("label", { class: "inl" }, W.el("input", { type: "checkbox", id: "ln" + k, checked: k < 2, onchange: lDraw }), r[0])));
+  function lDraw() {
+    const pick = LIC.filter((r, k) => W.$("#ln" + k).checked);
+    const paid = pick.filter((r) => r[3]);
+    const v = W.$("#lOut");
+    v.className = "verdict " + (paid.length ? "bad" : "good");
+    v.innerHTML = !pick.length ? "勾一項看看。" : paid.length ? `Power BI 要付費（Pro 或 PPU）：${paid.map((r) => r[0]).join("、")}。<br>學校是 A5 就有教職員 Pro；A1／A3 沒有。替代：Data Studio 這些都免費。`
+      : "Power BI 免費就做得到。公開網頁記得：只放彙總統計，先問學校或教育局的 Power BI 管理員有沒有開啟「發佈至網路」。";
+  }
+  lDraw();
+
+  // ---------- 11 實作 ----------
+  const low70 = sr.filter((x) => x[3] < 0.7 - 1e-9).length;
+  const cRate = rate(LP.filter((r) => S(r)[4] === "C"));
+  const t303 = LP.filter((r) => S(r)[2] === "303");
+  const TASKS = [
+    { q: "1. 管理關聯性裡有幾條關聯", a: "4", hint: "模型化 ▸ 管理關聯性；或左側「模型檢視」。" },
+    { q: "2. 上傳率量值（%，小數 2 位）", a: (ALL * 100).toFixed(2), hint: "DIVIDE(SUM(實際上傳件數), SUM(應上傳件數))，量值工具 ▸ 百分比。" },
+    { q: "3. 部分認證有幾筆", a: String(cnt.get("部分認證").length), hint: "認證狀態依資料行排序（排序欄）後的長條圖。" },
+    { q: "4. 分解樹「低值」挑出的組，上傳率（%）", a: (cRate * 100).toFixed(2), show: "C 組 " + pct2(cRate), hint: "分析＝上傳率、說明依據＝入學成績分組、班級、班群，＋ ▸ 低值。" },
+    { q: "5. 門檻 70 時，未達門檻人數", a: String(low70), hint: "新增參數 ▸ 數值範圍，量值 未達門檻人數，卡片。" },
+    { q: "6. 以 t303＋導師角色檢視，上傳率（%）", a: (rate(t303) * 100).toFixed(2), hint: "管理角色：[導師Email] = USERPRINCIPALNAME()；檢視身分勾其他使用者與導師。" },
+  ];
+  TASKS.forEach((t, k) => W.$("#pq").append(W.el("span", {}, t.q), W.el("input", { id: "pa" + k, type: "text" }), W.el("span", { id: "pr" + k })));
+  W.$("#phint").append(W.el("h3", {}, "提示：用到的功能"), ...TASKS.map((t, k) => W.el("p", { class: "small" }, W.el("b", {}, `第 ${k + 1} 題　`), t.hint)));
+  const norm = (s) => s.replace(/[\s%％條筆人]/g, "");
+  W.$("#pgo").onclick = () => TASKS.forEach((t, k) => { const v = norm(W.$("#pa" + k).value); const ok = v && (v === t.a || Math.abs(parseFloat(v) - parseFloat(t.a)) < 0.006);
+    W.$("#pr" + k).className = ok ? "ok" : "no"; W.$("#pr" + k).textContent = v ? (ok ? "✓ 正確" : "再想想") : ""; });
+  W.$("#pshow").onclick = () => TASKS.forEach((t, k) => { W.$("#pr" + k).className = "ok"; W.$("#pr" + k).textContent = t.show || t.a; });
+
+  W.$("#toc").append(...W.$$("main h2[id]").map((h) => W.el("a", { href: "#" + h.id }, h.textContent.replace(/：.*/, ""))));
+});
+</script>
+</body>
+</html>

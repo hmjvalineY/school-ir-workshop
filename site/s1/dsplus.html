@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data Studio 進階功能</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/site.css">
+<script src="../assets/js/common.js"></script>
+<style>
+  h2[id] { scroll-margin-top: 64px; }
+  .toc { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+  .toc a { font-size: .82rem; text-decoration: none; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; color: var(--navy); }
+  .path { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: .85rem; }
+  .path span { background: #E7ECF5; color: var(--navy); border-radius: 6px; padding: 2px 8px; font-weight: 600; }
+  pre.f { margin: 0; font-size: .8rem; white-space: pre-wrap; word-break: break-all; }
+  .lbl { font-size: .8rem; font-weight: 700; color: var(--muted); margin: 0 0 4px; }
+  .note { font-size: .88rem; margin: 0; }
+  .bars { display: flex; flex-direction: column; gap: 6px; }
+  .bar { display: grid; grid-template-columns: 6.5em 1fr 4.2em; gap: 8px; align-items: center; font-size: .86rem; cursor: pointer; border: 0; background: none; padding: 0; font: inherit; text-align: left; }
+  .bar i { display: block; height: 20px; border-radius: 4px; background: var(--navy); transition: width .25s, opacity .25s; }
+  .bar.dim i { opacity: .25; }
+  .bar.low i { background: var(--orange); }
+  .bar b { text-align: right; font-variant-numeric: tabular-nums; }
+  .ok { color: var(--green); font-weight: 700; }
+  .no { color: var(--orange); font-weight: 700; }
+  .ans { display: grid; grid-template-columns: 1fr 9em 6em; gap: 8px; align-items: center; font-size: .9rem; }
+  .ans input { width: 100%; }
+  .mail { border: 1px solid var(--line); border-radius: 8px; background: #fff; padding: 10px 12px; font-size: .86rem; }
+  .verdict { border-radius: 8px; padding: 10px 12px; font-size: .9rem; }
+  .verdict.good { background: var(--green-bg); color: var(--green); }
+  .verdict.bad { background: var(--orange-bg); color: var(--orange); }
+  table.data td.hit { background: var(--orange-bg) !important; color: var(--orange); font-weight: 700; }
+  table.data td.pass { background: var(--green-bg) !important; color: var(--green); font-weight: 700; }
+  .inl { display: inline-flex; gap: 6px; align-items: center; font-size: .86rem; }
+</style>
+</head>
+<body data-root="../" data-lab="s1/dsplus" data-time="搭配簡報 Data Studio 進階（課後自學）"
+      data-lead="Data Studio 的九個進階功能，在瀏覽器裡模擬：計算欄位、混合資料、參數、日期範圍與比較、圖表互動、表單自動更新、資料憑證、依電子郵件篩選、排定電子郵件傳送。全部免費。">
+<main class="wrap">
+  <div class="callout" style="margin-bottom:14px"><p class="small" style="margin:0">練習檔：<a href="../downloads/s1/視覺化進階練習.xlsx" download>視覺化進階練習.xlsx</a>。上傳到雲端硬碟、用 Google 試算表開啟，七張工作表各是一個資料來源。連結後先檢查欄位型態：<b>「班級」會被猜成日期，請改成文字</b>。這一頁的功能在 Data Studio 全部免費。</p></div>
+  <nav class="toc" id="toc"></nav>
+
+  <h2 id="calc">1　計算欄位：上傳率要先加總、再相除</h2>
+  <div class="grid g2">
+    <div class="card stack">
+      <div class="path"><span>資料來源</span>▸<span>新增欄位</span>▸<span>新增計算結果欄位</span></div>
+      <p class="lbl">公式寫法</p><div class="seg" id="cForm"></div>
+      <p class="lbl">維度</p><div class="seg" id="cDim"></div>
+      <pre class="f mono" id="cCode"></pre>
+      <p class="note" id="cNote"></p>
+    </div>
+    <div class="card"><div class="tablewrap" id="cTbl"></div></div>
+  </div>
+
+  <h2 id="blend">2　混合資料：Data Studio 的合併查詢</h2>
+  <div class="grid g2">
+    <div class="card stack">
+      <div class="path"><span>新增資料</span>▸<span>混合</span>▸<span>新增混合</span>▸<span>合併其他資料表</span>▸<span>設定合併</span></div>
+      <p class="small">小例子：表格 1 是 4 筆上傳紀錄（S999 打錯），表格 2 是 4 位學生的名冊（S004 沒有紀錄）。選合併運算子看結果；中文介面把 join 譯成「彙整」。</p>
+      <div class="seg" id="bOp"></div>
+      <p class="note" id="bNote"></p>
+      <div class="grid g2"><div><p class="lbl">表格 1：學習歷程</p><div class="tablewrap" id="bL"></div></div><div><p class="lbl">表格 2：學生名冊</p><div class="tablewrap" id="bR"></div></div></div>
+    </div>
+    <div class="card stack"><p class="lbl" id="bHead"></p><div class="tablewrap" id="bOut" style="max-height:300px"></div>
+      <div class="callout small" id="bReal"></div></div>
+  </div>
+
+  <h2 id="param">3　參數＋控制項：門檻讓看報表的人自己調</h2>
+  <div class="grid g2">
+    <div class="card stack">
+      <div class="path"><span>資料面板</span>▸<span>新增參數</span>▸<span>新增欄位</span>▸<span>新增控制項</span></div>
+      <p class="small">參數名稱「門檻」、資料類型「數字 (小數)」、允許的值「範圍」0.5～1、預設值 0.85。新增欄位：</p>
+      <pre class="f mono">達標 = IF(SUM(實際上傳件數) / SUM(應上傳件數) >= 門檻, "達標", "未達")</pre>
+      <label class="inl">門檻（滑桿控制項）<input type="range" id="pTh" min="0.5" max="1" step="0.01" value="0.85"><b id="pThV"></b></label>
+      <div class="stat orange"><b id="pN"></b><span>個班未達</span></div>
+    </div>
+    <div class="card"><div class="tablewrap" id="pTbl"></div></div>
+  </div>
+
+  <h2 id="date">4　日期範圍控制項與比較日期範圍</h2>
+  <div class="grid g3">
+    <div class="card stack">
+      <div class="path"><span>新增控制項</span>▸<span>日期範圍控制項</span></div>
+      <label class="inl">開始 <input type="date" id="dFrom" value="2024-02-12"></label>
+      <label class="inl">結束 <input type="date" id="dTo" value="2024-06-28"></label>
+      <p class="lbl">評量表的比較日期範圍</p><div class="seg" id="dCmp"></div>
+      <div id="dFix" class="stack"><label class="inl">比較開始 <input type="date" id="cFrom" value="2023-08-28"></label>
+        <label class="inl">比較結束 <input type="date" id="cTo" value="2024-01-19"></label></div>
+      <div class="stat"><b id="dBig"></b><span id="dLab"></span></div>
+      <p class="note" id="dNote"></p>
+    </div>
+    <div class="card" style="grid-column: span 2"><h3>時序圖：上傳紀錄（各班加總，每週）</h3><div style="height:300px"><canvas id="dCh"></canvas></div>
+      <p class="small faint">日期範圍內的長條是深色。日期範圍維度必須是「日期」型態的欄位。</p></div>
+  </div>
+
+  <h2 id="interact">5　圖表互動：交叉篩選與下鑽查詢</h2>
+  <div class="grid g2">
+    <div class="card stack">
+      <p class="small">設定分頁最下面的「圖表互動」：新圖表預設已開「交叉篩選」「變更排序」。點左邊的長條，右邊的圖跟著篩選；再點一次取消。</p>
+      <label class="inl"><input type="checkbox" id="iCross" checked> 交叉篩選（右圖）</label>
+      <label class="inl"><input type="checkbox" id="iDrill"> 下鑽查詢（左圖：入學成績分組 → 班級）</label>
+      <p class="lbl" id="iLHead"></p><div class="bars" id="iL"></div>
+      <p class="note" id="iNote"></p>
+    </div>
+    <div class="card stack"><p class="lbl" id="iRHead"></p><div class="bars" id="iR"></div></div>
+  </div>
+
+  <h2 id="form">6　Google 表單 → 試算表 → 儀表板</h2>
+  <div class="grid g3">
+    <div class="card stack">
+      <div class="path"><span>表單：回覆</span>▸<span>連結至試算表</span></div>
+      <p class="lbl">模擬表單：社團選填（研習示範）</p>
+      <label class="inl">班級 <select id="fCls"></select></label>
+      <label class="inl">第一志願 <select id="fClub"></select></label>
+      <button class="btn sm" id="fGo">提交</button>
+      <p class="small faint">每一筆回覆自動新增一列到「表單回應 1」。Data Studio 的資料更新間隔預設 15 分鐘；要馬上看，檢視模式右上角 ⋮ ▸ 重新整理資料。</p>
+      <div class="row"><button class="btn ghost sm" id="fRefresh">重新整理資料</button><span class="small" id="fStamp"></span></div>
+    </div>
+    <div class="card stack"><p class="lbl">試算表「表單回應 1」</p><div class="tablewrap" id="fSheet" style="max-height:260px"></div></div>
+    <div class="card stack"><p class="lbl">報表：第一志願人數</p><div class="bars" id="fDash"></div></div>
+  </div>
+
+  <h2 id="cred">7　資料憑證：誰的帳號在讀資料</h2>
+  <div class="grid g2">
+    <div class="card stack">
+      <div class="path"><span>資料來源頁</span>▸<span>資料憑證：（點名字）</span>▸<span>更新資料憑證</span></div>
+      <p class="lbl">資料憑證</p><div class="seg" id="crMode"></div>
+      <p class="lbl">誰在看報表</p><div class="seg" id="crWho"></div>
+    </div>
+    <div class="card stack"><div class="verdict" id="crOut"></div><p class="small" id="crTip"></p></div>
+  </div>
+
+  <h2 id="email">8　依電子郵件篩選：導師只看自己班</h2>
+  <div class="grid g2">
+    <div class="card stack">
+      <div class="path"><span>資料來源頁</span>▸<span>依電子郵件篩選</span>▸<span>依檢視者電子郵件篩選資料</span>▸<span>選取電子郵件欄位：導師Email</span></div>
+      <label class="inl"><input type="checkbox" id="eOn" checked> 依檢視者電子郵件篩選資料</label>
+      <label class="inl">登入的帳號 <select id="eWho"></select></label>
+      <label class="inl"><input type="checkbox" id="eOk" checked> 同意讓報表讀取電子郵件</label>
+      <div class="verdict" id="eOut"></div>
+    </div>
+    <div class="card"><div class="tablewrap" id="eTbl"></div></div>
+  </div>
+
+  <h2 id="schedule">9　排定電子郵件傳送：每週一自動寄給校長</h2>
+  <div class="grid g2">
+    <div class="card stack">
+      <div class="path"><span>分享 ▾</span>▸<span>排定傳送時間</span></div>
+      <label class="inl">收件者人數 <input type="number" id="sN" min="1" max="200" value="2" style="width:5em"></label>
+      <label class="inl">重複 <select id="sRep"><option>每天</option><option selected>每週</option><option>每月</option><option>平日 (星期一至星期五)</option><option>每小時</option></select></label>
+      <label class="inl">時間 <select id="sTime"><option>上午7:00</option><option selected>上午8:00</option><option>中午12:00</option></select></label>
+      <label class="inl">篩選器 <select id="sFil"><option>全校彙總頁</option><option>含學生明細的頁面</option></select></label>
+      <div class="verdict" id="sOut"></div>
+    </div>
+    <div class="card stack"><p class="lbl">收件者收到的信</p><div class="mail" id="sMail"></div></div>
+  </div>
+
+  <h2 id="practice">10　實作：對答案（簡報 CHECKPOINT 延伸 A）</h2>
+  <div class="grid g2">
+    <div class="card stack">
+      <p class="small">用練習檔在 Data Studio 做，或用上面的模擬算出來；填好按「對答案」。</p>
+      <div class="ans" id="pq"></div>
+      <div class="row"><button class="btn green" id="pgo">對答案</button><button class="btn ghost sm" id="pshow">看答案</button></div>
+    </div>
+    <div class="card stack" id="phint"></div>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+  W.chartDefaults();
+  const V = await W.json("vizplus.json");
+  const M = V.merged, RO = V.roster, UP = V.uploads;
+  const ci = (t, n) => t.cols.indexOf(n);
+  const iS = ci(M, "學生代號"), iT = ci(M, "學年學期"), iC = ci(M, "班級"), iB = ci(M, "班群"), iG = ci(M, "入學成績分組"),
+        iE = ci(M, "導師Email"), iA = ci(M, "應上傳件數"), iR = ci(M, "實際上傳件數"), iK = ci(M, "認證狀態");
+  const rate = (rows) => W.sum(rows.map((r) => r[iR])) / W.sum(rows.map((r) => r[iA]));
+  const groupBy = (rows, f) => { const m = new Map(); for (const r of rows) { const k = f(r); if (!m.has(k)) m.set(k, []); m.get(k).push(r); } return new Map([...m].sort((a, b) => String(a[0]).localeCompare(String(b[0])))); };
+  const seg = (box, items, cur, on) => { box.innerHTML = ""; items.forEach((t, k) => box.append(W.el("button", { "aria-pressed": k === cur, onclick: () => on(k) }, t))); };
+  const bars = (box, items, opt = {}) => {   // items: [label, value(0-1), extra]
+    box.innerHTML = "";
+    const mx = opt.max || Math.max(...items.map((x) => x[1]), 0.0001);
+    items.forEach(([lab, v, cls]) => box.append(W.el("button", { class: "bar " + (cls || ""), onclick: opt.click ? () => opt.click(lab) : null },
+      W.el("span", {}, lab), W.el("span", {}, W.el("i", { style: `width:${(v / mx) * 100}%` })), W.el("b", {}, opt.fmt ? opt.fmt(v) : W.pct(v)))));
+  };
+
+  // ---------- 1 計算欄位 ----------
+  const DIMS = [["整體", () => "整體"], ["入學成績分組", (r) => r[iG]], ["班級", (r) => r[iC]], ["班群", (r) => r[iB]]];
+  let cf = 0, cd = 1;
+  function cDraw() {
+    seg(W.$("#cForm"), ["實際上傳件數 / 應上傳件數（每列）", "SUM(實際上傳件數) / SUM(應上傳件數)"], cf, (k) => { cf = k; cDraw(); });
+    seg(W.$("#cDim"), DIMS.map((d) => d[0]), cd, (k) => { cd = k; cDraw(); });
+    W.$("#cCode").textContent = cf ? "上傳率 = SUM(實際上傳件數) / SUM(應上傳件數)" : "上傳率 = 實際上傳件數 / 應上傳件數\n（圖表的彙總方式預設是「總和」）";
+    const g = groupBy(M.rows, DIMS[cd][1]);
+    const rows = [...g].map(([k, rs]) => [k, rs.length, cf ? W.pct(rate(rs)) : (W.sum(rs.map((r) => r[iR] / r[iA])) * 100).toLocaleString("zh-TW", { maximumFractionDigits: 1 }) + "%"]);
+    W.table(W.$("#cTbl"), [DIMS[cd][0], "列數", "上傳率"], rows, { cellClass: (i, j) => (j === 2 ? (cf ? "pass" : "hit") : "") });
+    W.$("#cNote").innerHTML = cf ? "<b>先加總、再相除</b>：換成任何維度都算得對。整體 " + W.pct(rate(M.rows)) + "。"
+      : "每一列先算比率，圖表再把它們<b>加總</b>：列數越多數字越大，完全沒有意義。";
+  }
+  cDraw();
+
+  // ---------- 2 混合資料 ----------
+  const BL = { cols: ["學生代號", "實際上傳件數"], rows: [["S001", 2], ["S002", 3], ["S003", 1], ["S999", 3]] };
+  const BR = { cols: ["學生代號", "班群"], rows: [["S001", "自然組"], ["S002", "自然組"], ["S003", "自然組"], ["S004", "自然組"]] };
+  const OPS = [["左外部彙整", "左方外部", "保留表格 1 全部；S999 找不到班群，留空白。"], ["內部", "內部", "兩邊都有才留：S999、S004 都不見。"],
+    ["右外部彙整", "右方外部", "保留表格 2 全部；S004 沒有紀錄，件數空白。"], ["完整外部彙整", "完整外部", "兩邊全部留下：S999 與 S004 都在。"],
+    ["交叉", "（Power Query 沒有按鈕）", "每一列配每一列：4 × 4 = 16 列，通常不是你要的。"], ["聯集", "附加查詢", "上下接起來；欄位依名稱對齊，而且會去掉重複的列。"]];
+  let bo = 0;
+  function bDraw() {
+    seg(W.$("#bOp"), OPS.map((o) => o[0]), bo, (k) => { bo = k; bDraw(); });
+    W.table(W.$("#bL"), BL.cols, BL.rows); W.table(W.$("#bR"), BR.cols, BR.rows);
+    const R = new Map(BR.rows), L = new Map(BL.rows);
+    let cols = ["學生代號", "實際上傳件數", "班群"], rows = [];
+    if (bo === 0) rows = BL.rows.map(([s, n]) => [s, n, R.get(s) ?? null]);
+    if (bo === 1) rows = BL.rows.filter(([s]) => R.has(s)).map(([s, n]) => [s, n, R.get(s)]);
+    if (bo === 2) rows = BR.rows.map(([s, g]) => [s, L.get(s) ?? null, g]);
+    if (bo === 3) rows = [...new Set([...L.keys(), ...R.keys()])].map((s) => [s, L.get(s) ?? null, R.get(s) ?? null]);
+    if (bo === 4) { cols = ["學生代號(1)", "實際上傳件數", "學生代號(2)", "班群"]; rows = BL.rows.flatMap(([s, n]) => BR.rows.map(([s2, g]) => [s, n, s2, g])); }
+    if (bo === 5) { cols = ["學生代號", "實際上傳件數", "班群"]; const u = [...BL.rows.map(([s, n]) => [s, n, null]), ...BR.rows.map(([s, g]) => [s, null, g])];
+      rows = u.filter((r, k) => u.findIndex((x) => JSON.stringify(x) === JSON.stringify(r)) === k); }
+    W.table(W.$("#bOut"), cols, rows, { cellClass: (i, j, v) => (v == null ? "hit" : "") });
+    W.$("#bHead").textContent = `結果：${rows.length} 列（Power Query：${OPS[bo][1]}）`;
+    W.$("#bNote").textContent = OPS[bo][2];
+  }
+  bDraw();
+  const lpRows = V.lp.rows, roMap = new Map(RO.rows.map((r) => [r[0], r]));
+  const byB = groupBy(lpRows, (r) => roMap.get(r[0])[3]);
+  W.$("#bReal").innerHTML = "<b>練習檔的答案</b>（學習歷程 左外部彙整 學生名冊，維度班群）：" + [...byB].map(([k, rs]) => `${k} ${W.pct(W.sum(rs.map((r) => r[3])) / W.sum(rs.map((r) => r[2])))}`).join("、") + "。一個混合最多 5 張表、合併條件只能用「等於」。";
+
+  // ---------- 3 參數 ----------
+  const byC = groupBy(M.rows, (r) => r[iC]);
+  function pDraw() {
+    const th = +W.$("#pTh").value; W.$("#pThV").textContent = th.toFixed(2);
+    const rows = [...byC].map(([c, rs]) => [c, W.pct(rate(rs)), rate(rs) >= th - 1e-9 ? "達標" : "未達"]);
+    W.table(W.$("#pTbl"), ["班級", "上傳率", "達標"], rows, { cellClass: (i, j, v) => (j === 2 ? (v === "未達" ? "hit" : "pass") : "") });
+    W.$("#pN").textContent = rows.filter((r) => r[2] === "未達").length;
+  }
+  W.$("#pTh").addEventListener("input", pDraw); pDraw();
+
+  // ---------- 4 日期 ----------
+  const wk = groupBy(UP.rows, (r) => r[0]);
+  const weeks = [...wk].map(([d, rs]) => [d, W.sum(rs.map((r) => r[2]))]);
+  const sumIn = (a, b) => W.sum(weeks.filter(([d]) => d >= a && d <= b).map((x) => x[1]));
+  const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const shift = (s, days) => { const d = new Date(s + "T00:00:00"); d.setDate(d.getDate() + days); return ymd(d); };
+  const dayDiff = (a, b) => Math.round((new Date(b + "T00:00:00") - new Date(a + "T00:00:00")) / 864e5);
+  let cmp = 0;
+  const chart = new Chart(W.$("#dCh"), { type: "bar", data: { labels: weeks.map((w) => w[0].slice(5).replace("-", "/")), datasets: [{ data: weeks.map((w) => w[1]), backgroundColor: [] }] },
+    options: { plugins: { legend: { display: false }, tooltip: { callbacks: { title: (it) => weeks[it[0].dataIndex][0] } } }, scales: { x: { ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 12 } } } } });
+  function dDraw() {
+    seg(W.$("#dCmp"), ["固定", "上一個時段", "前一年"], cmp, (k) => { cmp = k; dDraw(); });
+    W.$("#dFix").style.display = cmp === 0 ? "" : "none";
+    const a = W.$("#dFrom").value, b = W.$("#dTo").value;
+    let ca, cb;
+    if (cmp === 0) { ca = W.$("#cFrom").value; cb = W.$("#cTo").value; }
+    if (cmp === 1) { const n = dayDiff(a, b) + 1; cb = shift(a, -1); ca = shift(cb, -(n - 1)); }
+    if (cmp === 2) { ca = shift(a, -364); cb = shift(b, -364); }
+    const cur = sumIn(a, b), prev = sumIn(ca, cb);
+    W.$("#dBig").textContent = cur.toLocaleString();
+    W.$("#dLab").innerHTML = `上傳件數（${a} ～ ${b}）<br>比較 ${ca} ～ ${cb}：${prev ? prev + " 件，" + (cur >= prev ? "▲ " : "▼ ") + Math.abs((cur - prev) / prev * 100).toFixed(1) + "%" : "沒有資料"}`;
+    W.$("#dNote").textContent = cmp === 2 ? "練習檔只有 112 學年，前一年沒有資料：評量表會顯示「無資料」。" : cmp === 1 ? "上一個時段＝緊接在前、天數一樣長，不一定剛好是上學期。" : "固定：自己指定比較期間，最適合「本學期 vs 上學期」。";
+    chart.data.datasets[0].backgroundColor = weeks.map(([d]) => (d >= a && d <= b ? W.color.navy : d >= ca && d <= cb ? W.color.purpleL : "#D3D6DC"));
+    chart.update();
+  }
+  ["#dFrom", "#dTo", "#cFrom", "#cTo"].forEach((s) => W.$(s).addEventListener("change", dDraw)); dDraw();
+  const peak = weeks.reduce((m, x) => (x[1] > m[1] ? x : m));
+
+  // ---------- 5 圖表互動 ----------
+  let sel = null, drill = null;
+  function iDraw() {
+    const dr = W.$("#iDrill").checked, cross = W.$("#iCross").checked;
+    if (!dr) drill = null;
+    const left = drill ? groupBy(M.rows.filter((r) => r[iG] === drill), (r) => r[iC]) : groupBy(M.rows, (r) => r[iG]);
+    W.$("#iLHead").textContent = drill ? `班級（入學成績分組 = ${drill}）　按這裡往上一層 ↑` : "入學成績分組";
+    W.$("#iLHead").onclick = () => { drill = null; sel = null; iDraw(); };
+    bars(W.$("#iL"), [...left].map(([k, rs]) => [k, rate(rs), (sel && sel !== k ? "dim" : "") + (rate(rs) < 0.7 ? " low" : "")]), { max: 1,
+      click: (k) => { if (dr && !drill) { drill = k; sel = null; } else sel = sel === k ? null : k; iDraw(); } });
+    const f = (r) => (!cross || !sel ? true : drill ? r[iC] === sel && r[iG] === drill : r[iG] === sel) && (!drill || r[iG] === drill);
+    const right = groupBy(M.rows.filter(f), (r) => r[iC]);
+    W.$("#iRHead").textContent = "各班上傳率" + (cross && sel ? `（交叉篩選：${sel}）` : drill ? `（${drill} 組）` : "");
+    bars(W.$("#iR"), [...right].map(([k, rs]) => [k, rate(rs), rate(rs) < 0.7 ? "low" : ""]), { max: 1 });
+    W.$("#iNote").textContent = dr ? (drill ? "已下鑽到班級；按標題回到上一層。" : "下鑽查詢開著：點一個組，左圖往下一層看班級。") : sel ? "再點一次同一根長條取消篩選（報表右上角「重設」也可以）。" : "";
+  }
+  W.$("#iCross").onchange = iDraw; W.$("#iDrill").onchange = iDraw; iDraw();
+
+  // ---------- 6 表單 ----------
+  const CLUBS = ["熱舞社", "籃球社", "程式設計社", "攝影社", "吉他社"];
+  const CLS = [...byC.keys()];
+  W.$("#fCls").append(...CLS.map((c) => W.el("option", {}, c)));
+  W.$("#fClub").append(...CLUBS.map((c) => W.el("option", {}, c)));
+  const sheet = [["2026/12/14 08:02:11", "301", "熱舞社"], ["2026/12/14 08:05:40", "303", "籃球社"], ["2026/12/14 08:11:03", "305", "熱舞社"]];
+  let shown = sheet.length;
+  const pad = (n) => String(n).padStart(2, "0");
+  function fDraw() {
+    W.table(W.$("#fSheet"), ["時間戳記", "班級", "第一志願"], sheet.slice().reverse(), { cellClass: (i) => (i < sheet.length - shown ? "pass" : "") });
+    const g = groupBy(sheet.slice(0, shown), (r) => r[2]);
+    bars(W.$("#fDash"), CLUBS.map((c) => [c, (g.get(c) || []).length]), { fmt: (v) => v + " 人" });
+    W.$("#fStamp").textContent = shown < sheet.length ? `報表還沒更新（試算表多了 ${sheet.length - shown} 筆）` : "報表是最新的";
+  }
+  W.$("#fGo").onclick = () => { const d = new Date(); sheet.push([`${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`, W.$("#fCls").value, W.$("#fClub").value]); fDraw(); };
+  W.$("#fRefresh").onclick = () => { shown = sheet.length; fDraw(); W.toast("已重新整理資料"); };
+  fDraw();
+
+  // ---------- 7 資料憑證 ----------
+  const WHO = [["校長", "報表：可檢視；試算表：無權限"], ["處室同仁", "報表：可檢視；試算表：可檢視"], ["拿到轉寄連結的家長", "報表：無權限；試算表：無權限"],
+    ["拿到連結的人（報表設成知道連結的任何人）", "報表：公開；試算表：無權限"]];
+  let cm = 0, cw = 0;
+  function crDraw() {
+    seg(W.$("#crMode"), ["擁有者的憑證", "檢視者的憑證"], cm, (k) => { cm = k; crDraw(); });
+    seg(W.$("#crWho"), WHO.map((w) => w[0]), cw, (k) => { cw = k; crDraw(); });
+    const repOK = cw === 0 || cw === 1 || cw === 3, sheetOK = cw === 1;
+    const see = repOK && (cm === 0 || sheetOK);
+    const v = W.$("#crOut");
+    v.className = "verdict " + (see && cw !== 3 ? "good" : see ? "bad" : "good");
+    v.innerHTML = `<b>${WHO[cw][0]}</b>（${WHO[cw][1]}）<br>` + (see ? "→ 看得到報表裡的資料" : repOK ? "→ 開得了報表，但圖表顯示沒有權限讀取資料" : "→ 開不了報表");
+    W.$("#crTip").innerHTML = cm === 0 ? "擁有者的憑證：用建立者的帳號讀資料，<b>看得到報表＝看得到資料</b>，不需要試算表權限。方便，但報表分享給誰就等於資料給誰；報表設成公開時尤其危險。"
+      : "檢視者的憑證：每個人用自己的帳號讀，<b>必須另外有試算表權限</b>。最保險，但有權限的人也能直接打開試算表看原始資料。";
+  }
+  crDraw();
+
+  // ---------- 8 依電子郵件篩選 ----------
+  const T = V.teachers.rows;
+  const ACC = [...T.map((r) => [r[2], r[1] + "（" + r[0] + " 導師）"]), ["T303@Example.edu.tw", "大小寫不一致的帳號"], ["principal@example.edu.tw", "校長（名單上沒有）"]];
+  W.$("#eWho").append(...ACC.map(([e, n], k) => W.el("option", { value: k, selected: k === 2 }, `${e}　${n}`)));
+  function eDraw() {
+    const on = W.$("#eOn").checked, ok = W.$("#eOk").checked, who = ACC[+W.$("#eWho").value][0];
+    const rows = !on ? M.rows : !ok ? [] : M.rows.filter((r) => r[iE] === who);
+    const g = groupBy(rows, (r) => r[iC]);
+    W.table(W.$("#eTbl"), ["班級", "學生數", "上傳率"], [...g].map(([c, rs]) => [c, new Set(rs.map((r) => r[iS])).size, W.pct(rate(rs))]));
+    const v = W.$("#eOut");
+    v.className = "verdict " + (on && rows.length ? "good" : "bad");
+    v.innerHTML = !on ? "沒有開篩選：每個人都看到全部 8 個班。" : !ok ? "沒有按同意：報表什麼都不顯示。" : rows.length ? `只看到 ${[...g.keys()].join("、")} 班（${rows.length} 筆）。` : "沒有任何一列的導師Email 和登入帳號完全相同（大小寫也要一致），所以看不到資料。";
+  }
+  ["#eOn", "#eOk", "#eWho"].forEach((s) => W.$(s).addEventListener("change", eDraw)); eDraw();
+
+  // ---------- 9 排程 ----------
+  function sDraw() {
+    const n = +W.$("#sN").value, rep = W.$("#sRep").value, det = W.$("#sFil").value.includes("明細");
+    const probs = [];
+    if (n > 50) probs.push(`收件者 ${n} 位超過免費版上限 50 位。`);
+    if (rep === "每小時") probs.push("免費版最快一天一次；每小時要 Data Studio Pro。");
+    if (det) probs.push("附件 PDF 會帶著學生明細：沒有報表權限的收件者也看得到。");
+    const v = W.$("#sOut");
+    v.className = "verdict " + (probs.length ? "bad" : "good");
+    v.innerHTML = probs.length ? probs.join("<br>") : `可以：${rep}${W.$("#sTime").value}寄給 ${n} 位收件者。免費版一份報表只能有 1 個排程。`;
+    W.$("#sMail").innerHTML = `<b>主旨：</b>學習歷程上傳追蹤（${W.$("#sFil").value}）<br><b>附件：</b>學習歷程上傳追蹤.pdf<br>` +
+      `<div style="margin:8px 0;padding:8px;border:1px dashed var(--line)">第一頁預覽：整體上傳率 ${W.pct(rate(M.rows))}、C 組 ${W.pct(rate(M.rows.filter((r) => r[iG] === "C")))}${det ? "<br>S005 305 C 0/3、S016 308 C 1/3、…" : ""}</div>` +
+      `<a href="#schedule">開啟報表</a><p class="small faint" style="margin:6px 0 0">${rep}${W.$("#sTime").value}寄出</p>`;
+  }
+  ["#sN", "#sRep", "#sTime", "#sFil"].forEach((s) => W.$(s).addEventListener("input", sDraw)); sDraw();
+
+  // ---------- 10 實作 ----------
+  const th85 = [...byC].filter(([, rs]) => rate(rs) < 0.85).map(([c]) => c);
+  const cRows = M.rows.filter((r) => r[iG] === "C");
+  const cByC = [...groupBy(cRows, (r) => r[iC])].map(([c, rs]) => [c, rate(rs)]).sort((a, b) => a[1] - b[1]);
+  const t303 = M.rows.filter((r) => r[iE] === "t303@example.edu.tw");
+  const TASKS = [
+    { q: "1. 整體上傳率（%，小數 1 位）", a: (rate(M.rows) * 100).toFixed(1), hint: "計算欄位 SUM(實際上傳件數) / SUM(應上傳件數)，類型改百分比。" },
+    { q: "2. 混合資料後，自然組上傳率（%）", a: (W.sum(byB.get("自然組").map((r) => r[3])) / W.sum(byB.get("自然組").map((r) => r[2])) * 100).toFixed(1), hint: "學習歷程 左外部彙整 學生名冊（學生代號），維度班群。" },
+    { q: "3. 門檻 0.85 時，未達的班有幾個", a: String(th85.length), show: `${th85.length} 個（${th85.join("、")}）`, hint: "參數「門檻」＋計算欄位「達標」＋表格（維度班級）。" },
+    { q: "4. 112-2（2024/2/12–6/28）上傳件數", a: String(sumIn("2024-02-12", "2024-06-28")), hint: `上傳紀錄：日期範圍控制項；比較「固定」112-1 是 ${sumIn("2023-08-28", "2024-01-19")} 件；最多的一週是 ${peak[0]}（${peak[1]} 件）。` },
+    { q: "5. C 組上傳率（%）", a: (rate(cRows) * 100).toFixed(1), hint: `下鑽查詢：入學成績分組 → 班級；C 組最低的是 ${cByC.filter((x) => x[1] === cByC[0][1]).map((x) => x[0]).join("、")} 班（${W.pct(cByC[0][1])}）。` },
+    { q: "6. t303 登入後看到的上傳率（%）", a: (rate(t303) * 100).toFixed(1), hint: "依電子郵件篩選：選取電子郵件欄位＝導師Email。" },
+  ];
+  TASKS.forEach((t, k) => W.$("#pq").append(W.el("span", {}, t.q), W.el("input", { id: "pa" + k, type: "text" }), W.el("span", { id: "pr" + k })));
+  W.$("#phint").append(W.el("h3", {}, "提示：用到的功能"), ...TASKS.map((t, k) => W.el("p", { class: "small" }, W.el("b", {}, `第 ${k + 1} 題　`), t.hint)));
+  const norm = (s) => s.replace(/[\s%％個件人]/g, "");
+  W.$("#pgo").onclick = () => TASKS.forEach((t, k) => { const v = norm(W.$("#pa" + k).value); const ok = v && (v === t.a || Math.abs(parseFloat(v) - parseFloat(t.a)) < 0.051);
+    W.$("#pr" + k).className = ok ? "ok" : "no"; W.$("#pr" + k).textContent = v ? (ok ? "✓ 正確" : "再想想") : ""; });
+  W.$("#pshow").onclick = () => TASKS.forEach((t, k) => { W.$("#pr" + k).className = "ok"; W.$("#pr" + k).textContent = t.show || t.a; });
+
+  W.$("#toc").append(...W.$$("main h2[id]").map((h) => W.el("a", { href: "#" + h.id }, h.textContent.replace(/：.*/, ""))));
+});
+</script>
+</body>
+</html>
