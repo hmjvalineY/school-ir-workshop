@@ -67,6 +67,15 @@ def build_s1():
         rows = [[v.strftime("%Y-%m-%d") if hasattr(v, "strftime") else v for v in r] for r in rows]
         out[key] = {"cols": rows[0], "rows": [r for r in rows[1:] if any(v is not None for v in r)]}
     jdump(out, "s1.json")
+    # Power Query 進階功能（115-12-15 新增，s1/pqplus.html）
+    f = MAT / "s1" / "PowerQuery進階練習.xlsx"
+    adv = {}
+    for key, sh in [("fill", "社團選填"), ("roll", "社團名單"), ("clubs", "社團清單"), ("report", "各班統計_系統匯出"),
+                    ("weekly", "週會出席_最新在上"), ("xml", "系統回傳_XML")]:
+        rows = sheet_rows(f, sh)
+        rows = [[v.strftime("%Y-%m-%dT%H:%M:%S") if hasattr(v, "strftime") else v for v in r] for r in rows]
+        adv[key] = {"cols": rows[0], "rows": [r for r in rows[1:] if any(v is not None for v in r)]}
+    jdump(adv, "pqplus.json")
 
 
 # ======================= S2 校務資料統整平台 =======================
@@ -214,6 +223,7 @@ def build_s3():
 DESC = {
     "講義_高中校務50問_從現象數據到決策.pdf": "50 題逐題詳解：現象、提問、數據、分析步驟、根因與決策",
     "模擬校務資料_研習用.xlsx": "300 位學生的名冊、選課、學習歷程、段考成績，以及計畫與指標（已整理好的乾淨資料）",
+    "PowerQuery進階練習.xlsx": "Power Query 進階功能練習：社團選填（表單匯出）、社團名單、橫向報表、JSON／XML 等六張工作表",
     "範例_AI自製校務研究儀表板.html": "用 AI 產生的單一網頁儀表板範例，下載後直接用瀏覽器開啟",
     "講義A_Excel_Power_Query_逐步操作.pdf": "Excel Power Query 與樞紐分析逐步操作",
     "講義B_Google_Data_Studio_逐步操作.pdf": "Google Data Studio 儀表板逐步操作",
@@ -234,7 +244,7 @@ BUNDLES = [
 ]
 SINGLES = {
     "s0": ["講義_高中校務50問_從現象數據到決策.pdf"],
-    "s1": ["模擬校務資料_研習用.xlsx", "範例_AI自製校務研究儀表板.html", "講義A_Excel_Power_Query_逐步操作.pdf",
+    "s1": ["模擬校務資料_研習用.xlsx", "PowerQuery進階練習.xlsx", "範例_AI自製校務研究儀表板.html", "講義A_Excel_Power_Query_逐步操作.pdf",
            "講義B_Google_Data_Studio_逐步操作.pdf", "講義C_Power_BI_Desktop_逐步操作.pdf", "講義D_AI自製校務研究系統_逐步操作.pdf"],
     "s2": ["講義E_多來源資料清洗與整合_逐步操作.pdf", "講義F_資料自動化取得與同步_逐步操作.pdf", "範本_資料盤點與治理.xlsx",
            "高中校務研究資料盤點清冊.docx"],

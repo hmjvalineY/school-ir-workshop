@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Power Query 進階功能</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/site.css">
+<script src="../assets/js/common.js"></script>
+<style>
+  h2[id] { scroll-margin-top: 64px; }
+  .toc { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+  .toc a { font-size: .82rem; text-decoration: none; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; color: var(--navy); }
+  .toc a:hover { border-color: var(--navy); }
+  .path { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: .85rem; }
+  .path span { background: #E7ECF5; color: var(--navy); border-radius: 6px; padding: 2px 8px; font-weight: 600; }
+  .gdemo { grid-template-columns: minmax(250px, 1fr) minmax(0, 2.2fr); }
+  @media (max-width: 900px) { .gdemo { grid-template-columns: 1fr; } }
+  @media (max-width: 1180px) { .present .gdemo { grid-template-columns: 1fr; } }
+  .opts { display: flex; flex-wrap: wrap; gap: 6px; }
+  .opts .btn { text-align: left; }
+  pre.m { margin: 0; padding-right: 54px; font-size: .78rem; white-space: pre-wrap; word-break: break-all; position: relative; }
+  pre.m .cp { position: absolute; top: 6px; right: 6px; font-size: .72rem; padding: 1px 8px; border-radius: 6px; background: #3A4150; color: #fff; border: 0; cursor: pointer; }
+  .lbl { font-size: .8rem; font-weight: 700; color: var(--muted); margin: 0 0 4px; }
+  .note { font-size: .88rem; margin: 0; }
+  table.data td.chg { background: var(--green-bg) !important; color: var(--green); font-weight: 700; }
+  table.data td.bad { background: var(--orange-bg) !important; color: var(--orange); font-weight: 700; }
+  table.data td.struct { color: var(--purple); font-weight: 700; font-style: italic; }
+  .inl { display: inline-flex; gap: 6px; align-items: center; font-size: .86rem; }
+  .inl input { width: 4.2em; }
+  .inl input[type=checkbox] { width: auto; margin: 0; }
+  .ans { display: grid; grid-template-columns: 1fr 9em 5em; gap: 8px; align-items: center; font-size: .9rem; }
+  .ans input { width: 100%; }
+  .ok { color: var(--green); font-weight: 700; }
+  .no { color: var(--orange); font-weight: 700; }
+  textarea.code { font-family: var(--mono); font-size: .8rem; min-height: 120px; width: 100%; }
+</style>
+</head>
+<body data-root="../" data-lab="s1/pqplus" data-time="搭配簡報 Power Query 進階功能"
+      data-lead="Power Query 的進階功能逐一操作：分組依據、轉置、樞紐、分割、擷取、格式、剖析 JSON／XML，條件／自訂／索引資料行、自訂函數、從數字與日期新增資料行、清單與結構化資料行，最後用 AI 產生進階編輯器的 M 語法。每一步都附上 Power Query 產生的公式。">
+<main class="wrap">
+  <div class="callout" style="margin-bottom:14px"><p class="small" style="margin:0">練習檔：<a href="../downloads/s1/PowerQuery進階練習.xlsx" download>PowerQuery進階練習.xlsx</a>（六張工作表）。下面每一段左邊選操作、右邊看結果；公式框就是這一步在「資料編輯列」或進階編輯器裡的樣子，可以複製。<b>轉換</b>索引標籤會直接改掉原欄，<b>新增資料行</b>索引標籤會另加一欄。</p></div>
+  <nav class="toc" id="toc"></nav>
+
+  <h2 id="group">1　分組依據：每個社團幾個人</h2>
+  <div id="d-group"></div>
+
+  <h2 id="transpose">2　轉置與反轉資料列：把報表轉正</h2>
+  <div id="d-transpose"></div>
+  <div id="d-reverse" style="margin-top:16px"></div>
+
+  <h2 id="pivot">3　樞紐資料行：長表變寬表</h2>
+  <div id="d-pivot"></div>
+
+  <h2 id="split">4　分割資料行</h2>
+  <div id="d-split"></div>
+
+  <h2 id="extract">5　擷取：從一格文字取出需要的部分</h2>
+  <div id="d-extract"></div>
+
+  <h2 id="format">6　格式：合併前的必要清理</h2>
+  <div id="d-format"></div>
+
+  <h2 id="parse">7　剖析 JSON／XML</h2>
+  <div id="d-parse"></div>
+
+  <h2 id="cond">8　條件資料行：門檻與順序</h2>
+  <div class="grid gdemo">
+    <div class="card stack">
+      <div class="path"><span>點社團名單</span>▸<span>新增資料行</span>▸<span>條件資料行</span></div>
+      <p class="small">「加入條件資料行」由上往下判斷，第一個成立就停。改門檻或把順序弄錯，看等第怎麼變。</p>
+      <div class="inl">A ≥ <input type="number" id="cA" value="90"> B ≥ <input type="number" id="cB" value="80"> C ≥ <input type="number" id="cC" value="70"></div>
+      <label class="inl"><input type="checkbox" id="cWrong"> 錯誤順序：先寫「≥ C 門檻 → C」</label>
+      <p class="note" id="cNote"></p>
+      <pre class="m" id="cM"></pre>
+    </div>
+    <div class="card stack">
+      <div class="grid g2">
+        <div><p class="lbl">113-1 等第分布</p><div class="tablewrap" id="cDist"></div></div>
+        <div><p class="lbl">社團名單（113-1，前 10 列）</p><div class="tablewrap" id="cRows"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <h2 id="custom">9　自訂資料行：寫一行公式</h2>
+  <div id="d-custom"></div>
+
+  <h2 id="index">10　索引資料行</h2>
+  <div id="d-index"></div>
+
+  <h2 id="func">11　叫用自訂函數：規則寫一次，到處用</h2>
+  <div class="grid gdemo">
+    <div class="card stack">
+      <p class="lbl">① 建立函數（常用 ▸ 新來源 ▸ 其他來源 ▸ 空白查詢 ▸ 進階編輯器，貼上後改名 fx等第）</p>
+      <pre class="m" id="fCode"></pre>
+      <p class="lbl">② 新增資料行 ▸ 叫用自訂函數：函數查詢選 fx等第，參數「分數」選資料行「社團表現」</p>
+      <div class="inl">學校把 A 的門檻改成 <input type="number" id="fA" value="90"> 分</div>
+      <p class="note">只改 fx等第 一個地方，下面兩個查詢重新整理後一起更新。</p>
+    </div>
+    <div class="card stack">
+      <div class="grid g2">
+        <div><p class="lbl">查詢：113-1 等第</p><div class="tablewrap" id="f1"></div></div>
+        <div><p class="lbl">查詢：113-2 等第</p><div class="tablewrap" id="f2"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <h2 id="number">12　從數字新增資料行</h2>
+  <div id="d-number"></div>
+
+  <h2 id="date">13　從日期與時間新增資料行</h2>
+  <div id="d-date"></div>
+
+  <h2 id="list">14　轉換為清單：拿來比對</h2>
+  <div id="d-list"></div>
+
+  <h2 id="struct">15　結構化資料行：Table、Record、List</h2>
+  <div id="d-struct"></div>
+
+  <h2 id="ai">16　用 AI 產生進階編輯器的 M 語法</h2>
+  <div class="grid g2">
+    <div class="card stack">
+      <p class="lbl">① 選一張工作表：欄位、型別和範例資料會自動填入（都是模擬資料）</p>
+      <select id="aiSheet"></select>
+      <p class="lbl">② 你要的結果（越具體越好：幾列、幾欄、怎麼算）</p>
+      <textarea id="aiGoal" rows="3">每個社團、每學期一列：人數、平均表現（四捨五入到 1 位）、出席率＝出席次數加總 ÷（人數 × 18）</textarea>
+      <p class="lbl">③ 現有程式碼（進階編輯器全選複製後貼上；沒有就用預設的）</p>
+      <textarea id="aiCode" class="code"></textarea>
+      <label class="inl"><input type="checkbox" id="aiFn"> 請它寫成自訂函數（之後用「叫用自訂函數」）</label>
+    </div>
+    <div class="card stack">
+      <div class="row"><p class="lbl" style="margin:0">提示詞</p><span class="spacer"></span><button class="btn sm" id="aiCopy">複製提示詞</button></div>
+      <pre id="aiOut" style="white-space:pre-wrap;font-size:.8rem;margin:0;max-height:420px;overflow:auto"></pre>
+      <div class="callout orange"><p class="small" style="margin:0"><b>不要貼真實學生資料。</b>範例資料用假資料或去識別化後的資料；AI 只需要欄名、型別和資料的「樣子」。</p></div>
+    </div>
+  </div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card">
+      <h3>AI 給的程式碼，這樣驗證</h3>
+      <ol class="small" style="margin:6px 0 0 1.2em;padding:0">
+        <li>整段貼回進階編輯器取代，下方顯示「<b>未偵測到任何語法錯誤。</b>」才按完成。</li>
+        <li>右邊「套用的步驟」從第一步點到最後一步，看每一步的資料。</li>
+        <li>用列數、某個社團的人數，或樞紐分析表交叉驗算一個數字。</li>
+        <li>出錯時，把錯誤訊息原封不動貼回給 AI，並附上欄位清單。</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h3>常見錯誤</h3>
+      <table class="vs small" style="width:100%;border-collapse:collapse">
+        <tr><td style="padding:4px 6px;border:1px solid var(--line)"><b>找不到資料行</b></td><td style="padding:4px 6px;border:1px solid var(--line)">AI 猜錯欄名（例如把「社團表現」寫成「成績」）→ 給它正確的欄位清單</td></tr>
+        <tr><td style="padding:4px 6px;border:1px solid var(--line)"><b>缺少逗號、括號</b></td><td style="padding:4px 6px;border:1px solid var(--line)">每一步結尾要逗號，<b>最後一步不加</b>；括號要成對</td></tr>
+        <tr><td style="padding:4px 6px;border:1px solid var(--line)"><b>無法轉換成數字</b></td><td style="padding:4px 6px;border:1px solid var(--line)">型別不對 → 先「變更資料類型」，或請 AI 加上 Number.From</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <h2 id="practice">實作：社團選填資料闖關</h2>
+  <div class="grid g2">
+    <div class="card stack">
+      <p class="small">用練習檔在 Excel 做，或照提示想一想用哪些功能；把答案填進來按「對答案」。</p>
+      <div class="ans" id="pq"></div>
+      <div class="row"><button class="btn green" id="pgo">對答案</button><button class="btn ghost sm" id="pshow">看答案</button></div>
+    </div>
+    <div class="card stack" id="phint"></div>
+  </div>
+</main>
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+  const D = await W.json("pqplus.json");
+  const S1 = await W.json("s1.json");
+  const F = D.fill, L = D.roll, C = D.clubs, REP = D.report, WK = D.weekly, X = D.xml;
+  const col = (t, name) => t.cols.indexOf(name);
+  const WD = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
+  const MN = ["一月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "十一月", "十二月"];
+  const dt = (s) => { const [y, m, dd, h = 0, mi = 0, se = 0] = String(s).split(/[-\/T: ]/).map(Number); return new Date(y, m - 1, dd, h, mi, se); };
+  const pad = (n) => String(n).padStart(2, "0");
+  const fmtDT = (s) => { const x = dt(s); return `${x.getFullYear()}/${x.getMonth() + 1}/${x.getDate()} ${pad(x.getHours())}:${pad(x.getMinutes())}:${pad(x.getSeconds())}`; };
+  const round = (v, d) => Math.round(v * 10 ** d) / 10 ** d;
+  const r1 = (v) => round(v, 1);
+  const groupBy = (rows, keyf) => { const m = new Map(); for (const r of rows) { const k = keyf(r); if (!m.has(k)) m.set(k, []); m.get(k).push(r); } return m; };
+  const T1 = L.rows.filter((r) => r[2] === "113-1");
+
+  // ---------- 通用示範元件 ----------
+  function demo(key, cfg) {
+    const box = W.$("#d-" + key);
+    const opts = W.el("div", { class: "opts" });
+    const note = W.el("p", { class: "note" });
+    const m = W.el("pre", { class: "m" });
+    const before = W.el("div", { class: "tablewrap", style: "max-height:300px" });
+    const after = W.el("div", { class: "tablewrap", style: "max-height:360px" });
+    const ahead = W.el("p", { class: "lbl" }, "結果");
+    box.append(W.el("div", { class: "grid gdemo" },
+      W.el("div", { class: "card stack" }, cfg.path ? W.el("div", { class: "path", html: cfg.path.map((p) => `<span>${W.esc(p)}</span>`).join("▸") }) : null,
+        cfg.intro ? W.el("p", { class: "small", html: cfg.intro }) : null, opts, note, W.el("div", {}, W.el("p", { class: "lbl" }, "公式（M）"), m)),
+      W.el("div", { class: "card stack" }, W.el("div", {}, W.el("p", { class: "lbl" }, cfg.srcLabel), before), W.el("div", {}, ahead, after))));
+    const src = cfg.src();
+    let cur = 0;
+    function draw() {
+      W.table(before, src.cols, src.rows, { max: cfg.max || 8, cellClass: (i, j) => (cfg.hot && cfg.hot(cur).includes(j) ? "sel" : "") });
+      const o = cfg.opts[cur];
+      const res = o.run();
+      W.table(after, res.cols, res.rows, { max: res.max || cfg.max || 8, cellClass: (i, j, v) => (res.struct && res.struct.includes(j) ? "struct" : res.chg && res.chg.includes(j) ? "chg" : res.bad && res.bad(i, j, v) ? "bad" : "") });
+      ahead.textContent = res.head || `結果：${res.rows.length} 列`;
+      note.innerHTML = res.note || o.note || "";
+      m.textContent = res.m || o.m || "";
+      m.append(W.el("button", { class: "cp", onclick: () => W.copy(res.m || o.m, "已複製公式") }, "複製"));
+      W.$$(".btn", opts).forEach((b, k) => { b.classList.toggle("ghost", k !== cur); b.setAttribute("aria-pressed", String(k === cur)); });
+    }
+    cfg.opts.forEach((o, k) => opts.append(W.el("button", { class: "btn sm ghost", onclick: () => { cur = k; draw(); } }, o.label)));
+    draw();
+  }
+
+  // ---------- 1 分組依據 ----------
+  demo("group", {
+    path: ["點社團名單", "轉換", "分組依據"], srcLabel: "社團名單（600 列：300 人 × 2 學期）", src: () => L, max: 8,
+    intro: "結果是一張新的表：可以接著排序、合併、再算。",
+    opts: [
+      { label: "基本：113-1 依社團計算列數", run: () => {
+        const g = groupBy(T1, (r) => r[1]);
+        return { cols: ["社團", "人數"], rows: [...g].map(([k, v]) => [k, v.length]), chg: [1], max: 12,
+          note: "先篩選學年學期＝113-1，再分組依據社團、作業選「計算列數」。順序是社團第一次出現的順序，要排名再按「遞減排序」。",
+          m: '已篩選資料列 = Table.SelectRows(已變更類型, each [學年學期] = "113-1"),\n已群組資料列 = Table.Group(已篩選資料列, {"社團"}, {{"人數", each Table.RowCount(_), Int64.Type}})' };
+      } },
+      { label: "進階：社團 × 學期，人數、平均、最高", run: () => {
+        const g = groupBy(L.rows, (r) => r[1] + "|" + r[2]);
+        return { cols: ["社團", "學年學期", "人數", "平均表現", "最高分"], max: 24,
+          rows: [...g].map(([k, v]) => [...k.split("|"), v.length, r1(W.mean(v.map((r) => r[4]))), Math.max(...v.map((r) => r[4]))]), chg: [2, 3, 4],
+          note: "選「進階」：「加入群組」加第二個分組欄（學年學期），「加入彙總」加平均、最大值。平均的小數很長，之後接「進位 ▸ 捨入...」。",
+          m: '已群組資料列 = Table.Group(已變更類型, {"社團", "學年學期"}, {\n    {"人數", each Table.RowCount(_), Int64.Type},\n    {"平均表現", each List.Average([社團表現]), type nullable number},\n    {"最高分", each List.Max([社團表現]), type nullable number}})' };
+      } },
+      { label: "所有資料列：每組包成一個 Table", run: () => {
+        const g = groupBy(T1, (r) => r[1]);
+        return { cols: ["社團", "所有資料列"], rows: [...g].map(([k]) => [k, "Table"]), struct: [1], max: 12,
+          note: "作業選「所有資料列」：每一組的列被包成一個 Table，之後可以展開、彙總（第 15 段），或做組內排名。", m: '已群組資料列 = Table.Group(已篩選資料列, {"社團"}, {{"所有資料列", each _, type table}})' };
+      } },
+    ],
+  });
+
+  // ---------- 2 轉置 ----------
+  const repCols = REP.cols;
+  demo("transpose", {
+    path: ["點各班統計_系統匯出", "轉換", "轉置"], srcLabel: "各班統計_系統匯出（匯入後：項目在列、班級在欄）", src: () => REP,
+    intro: "系統匯出的橫向報表要轉正。注意：轉置只轉資料，不轉欄名。",
+    opts: [
+      { label: "直接轉置（錯誤示範）", run: () => {
+        const rows = repCols.slice(1).map((_, j) => REP.rows.map((r) => r[j + 1]));
+        return { cols: REP.rows.map((_, i) => "Column" + (i + 1)), rows: [REP.rows.map((r) => r[0]), ...rows], bad: (i, j) => i > 0 && false,
+          note: "欄名 301、302…不見了：它們是標頭，不是資料，轉置時被丟掉。結果也看不出每一列是哪一班。", m: "已轉置資料表 = Table.Transpose(已變更類型)" };
+      } },
+      { label: "正確：降級 → 轉置 → 升級", run: () => {
+        const cols = REP.rows.map((r) => r[0]);
+        const rows = repCols.slice(1).map((c, j) => [c, ...REP.rows.map((r) => r[j + 1])]);
+        return { cols: ["項目", ...cols], rows, chg: [0],
+          note: "① 使用第一個資料列作為標頭 ▾ ▸ 以標頭做為第一列　② 轉置　③ 使用第一個資料列作為標頭。每一班一列，可以接名冊、畫圖。",
+          m: '已降級的標頭 = Table.DemoteHeaders(已變更類型),\n已轉置資料表 = Table.Transpose(已降級的標頭),\n已將標頭升階1 = Table.PromoteHeaders(已轉置資料表, [PromoteAllScalars=true])' };
+      } },
+    ],
+  });
+  demo("reverse", {
+    path: ["點週會出席_最新在上", "轉換", "反轉資料列"], srcLabel: "週會出席_最新在上（最新的在最上面）",
+    src: () => WK, max: 6,
+    opts: [
+      { label: "反轉資料列", run: () => ({ cols: WK.cols, rows: [...WK.rows].reverse(), max: 6,
+        note: "整張表上下顛倒：第 1 週到最上面。做累計、前後週比較前，都要先排成由舊到新。", m: "已反轉資料列 = Table.ReverseRows(已變更類型)" }) },
+      { label: "反轉後加索引（從 1）", run: () => ({ cols: [...WK.cols, "索引"], rows: [...WK.rows].reverse().map((r, i) => [...r, i + 1]), chg: [3], max: 6,
+        note: "索引＝週次：兩欄一對就知道有沒有漏週。", m: '已反轉資料列 = Table.ReverseRows(已變更類型),\n已新增索引 = Table.AddIndexColumn(已反轉資料列, "索引", 1, 1, Int64.Type)' }) },
+    ],
+  });
+
+  // ---------- 3 樞紐資料行 ----------
+  const T2 = Object.fromEntries(L.rows.filter((r) => r[2] === "113-2").map((r) => [r[0], r[1]]));
+  demo("pivot", {
+    path: ["點社團名單", "選取「學年學期」欄", "轉換", "樞紐資料行"], srcLabel: "社團名單（長表）", src: () => ({ cols: ["學生代號", "社團", "學年學期"], rows: L.rows.map((r) => r.slice(0, 3)) }),
+    hot: () => [2], max: 6, intro: "選取的那一欄（學年學期）的值會變成新的欄名；「值資料行」是要填進格子的那一欄。",
+    opts: [
+      { label: "值：社團，不要彙總", run: () => {
+        const rows = T1.map((r) => [r[0], r[1], T2[r[0]]]);
+        const n = rows.filter((r) => r[1] !== r[2]).length;
+        return { cols: ["學生代號", "113-1", "113-2"], rows, bad: (i, j, v) => j === 2 && rows[i][1] !== v, head: `結果：${rows.length} 列（每人一列）`,
+          note: `社團是文字，進階選項的「彙總值函數」要選「不要彙總」。標橘色的是兩學期不同社團：<b>換社 ${n} 人</b>（再加一個條件資料行比較兩欄就數得出來）。`,
+          m: 'Table.Pivot(已變更類型1, List.Distinct(已變更類型1[學年學期]), "學年學期", "社團")' };
+      } },
+      { label: "值：社團表現，平均", run: () => {
+        const g = groupBy(L.rows, (r) => r[1]);
+        const rows = [...g].map(([k, v]) => [k, r1(W.mean(v.filter((r) => r[2] === "113-1").map((r) => r[4]))), r1(W.mean(v.filter((r) => r[2] === "113-2").map((r) => r[4])))]);
+        return { cols: ["社團", "113-1", "113-2"], rows, chg: [1, 2], max: 12,
+          note: "先移除學生代號、出席次數兩欄（只留社團、學年學期、社團表現），再樞紐、彙總值函數選「平均」。結果就像一張樞紐分析表。",
+          m: 'Table.Pivot(已移除資料行, List.Distinct(已移除資料行[學年學期]), "學年學期", "社團表現", List.Average)' };
+      } },
+    ],
+  });
+
+  // ---------- 4 分割資料行 ----------
+  const fi = (n) => col(F, n);
+  const fsrc = () => ({ cols: ["電子郵件地址", "班級座號", "社團志願（依序）"], rows: F.rows.map((r) => [r[fi("電子郵件地址")], r[fi("班級座號")], r[fi("社團志願（依序）")]]) });
+  demo("split", {
+    path: ["點社團選填", "選取一欄", "轉換", "分割資料行 ▾"], srcLabel: "社團選填（表單匯出）", src: fsrc, max: 6,
+    opts: [
+      { label: "依分隔符號「-」：班級座號", run: () => ({ cols: ["班級座號.1", "班級座號.2"], rows: F.rows.map((r) => r[fi("班級座號")].split("-")), chg: [0, 1], max: 6,
+        note: "注意有 11 列前後多了空白，分割後「 301」和「301」不一樣：先「格式 ▸ 修剪」再分割。", bad: (i, j, v) => typeof v === "string" && v !== v.trim(),
+        m: 'Table.SplitColumn(已變更類型, "班級座號", Splitter.SplitTextByDelimiter("-", QuoteStyle.Csv), {"班級座號.1", "班級座號.2"})' }) },
+      { label: "依分隔符號「;」：志願分成三欄", run: () => {
+        const rows = F.rows.map((r) => { const p = r[fi("社團志願（依序）")].split(";"); return [p[0], p[1] ?? null, p[2] ?? null]; });
+        return { cols: ["社團志願（依序）.1", ".2", ".3"], rows, chg: [0, 1, 2], max: 6, bad: (i, j, v) => typeof v === "string" && v !== v.trim(),
+          note: "分成三欄看得清楚，但要「統計每個社團被選幾次」就很難：同一個社團散在三欄裡。分號前後的空白（␣）也要修剪。",
+          m: 'Table.SplitColumn(已變更類型, "社團志願（依序）", Splitter.SplitTextByDelimiter(";", QuoteStyle.Csv), {"社團志願（依序）.1", "社團志願（依序）.2", "社團志願（依序）.3"})' };
+      } },
+      { label: "依分隔符號「;」，分割為：列", run: () => {
+        const rows = F.rows.flatMap((r) => r[fi("社團志願（依序）")].split(";").map((p, k) => [r[fi("電子郵件地址")], p, k + 1]));
+        return { cols: ["電子郵件地址", "社團志願（依序）", "（第幾志願）"], rows, chg: [1], max: 9, head: `結果：${rows.length} 列（原本 300 列）`,
+          bad: (i, j, v) => j === 1 && v !== v.trim(),
+          note: "進階選項的「分割為」選「<b>列</b>」：一個志願一列，再分組依據就能數每個社團被選幾次。第三欄是示意，實際要先加索引才知道第幾志願。",
+          m: 'Table.ExpandListColumn(Table.TransformColumns(已變更類型, {{"社團志願（依序）", Splitter.SplitTextByDelimiter(";", QuoteStyle.Csv), let itemType = (type nullable text) meta [Serialized.Text = true] in type {itemType}}}), "社團志願（依序）")' };
+      } },
+      { label: "依非數字到數字：電子郵件", run: () => ({ cols: ["電子郵件地址.1", "電子郵件地址.2"], max: 6, chg: [0, 1],
+        rows: F.rows.map((r) => { const v = r[fi("電子郵件地址")]; const k = v.search(/\d/); return [v.slice(0, k), v.slice(k)]; }),
+        note: "在「非數字後面接數字」的地方切：s｜111045@…。其他四種（依字元數、依位置、依小寫到大寫、依大寫到小寫）用法相同。",
+        m: 'Table.SplitColumn(已變更類型, "電子郵件地址", Splitter.SplitTextByCharacterTransition((c) => not List.Contains({"0".."9"}, c), {"0".."9"}), {"電子郵件地址.1", "電子郵件地址.2"})' }) },
+    ],
+  });
+
+  // ---------- 5 擷取 ----------
+  const mail = F.rows.map((r) => r[fi("電子郵件地址")]);
+  const ex = (name, f, m, note) => ({ label: name, run: () => ({ cols: ["電子郵件地址", name], rows: mail.map((v) => [v, f(v)]), chg: [1], max: 8, m, note }) });
+  demo("extract", {
+    path: ["點社團選填", "選取「電子郵件地址」", "新增資料行", "擷取 ▾"], srcLabel: "電子郵件地址", src: () => ({ cols: ["電子郵件地址"], rows: mail.map((v) => [v]) }), max: 5,
+    intro: "下面都用「新增資料行 ▸ 擷取」：原欄保留、另加一欄。用「轉換 ▸ 擷取」會直接改掉原欄。",
+    opts: [
+      ex("長度", (v) => v.length, 'Table.AddColumn(已變更類型, "長度", each Text.Length([電子郵件地址]), Int64.Type)', "每格幾個字。學號、帳號長度不對，通常就是打錯：拿來做檢核。"),
+      ex("前幾個字元", (v) => v.slice(0, 4), 'Table.AddColumn(已變更類型, "前幾個字元", each Text.Start([電子郵件地址], 4), type text)', "前 4 個字元：s111＝111 學年入學。"),
+      ex("後幾個字元", (v) => v.slice(-18), 'Table.AddColumn(已變更類型, "後幾個字元", each Text.End([電子郵件地址], 18), type text)', "從後面數 18 個字：@stu.example.edu.tw（後幾個字元適合固定長度的結尾）。"),
+      ex("範圍", (v) => v.slice(4, 7), 'Table.AddColumn(已變更類型, "文字範圍", each Text.Middle([電子郵件地址], 4, 3), type text)', "起始索引 4（從 0 數）、字元數 3：取出流水號 045。"),
+      ex("分隔符號前的文字", (v) => v.split("@")[0], 'Table.AddColumn(已變更類型, "分隔符號前的文字", each Text.BeforeDelimiter([電子郵件地址], "@"), type text)', "@ 前面的帳號。"),
+      ex("分隔符號後的文字", (v) => v.split("@")[1], 'Table.AddColumn(已變更類型, "分隔符號後的文字", each Text.AfterDelimiter([電子郵件地址], "@"), type text)', "@ 後面的網域。"),
+      ex("分隔符號之間的文字", (v) => v.split("@")[1].split(".")[0], 'Table.AddColumn(已變更類型, "分隔符號之間的文字", each Text.BetweenDelimiters([電子郵件地址], "@", "."), type text)', "@ 和第一個 . 之間：stu。"),
+      { label: "串起來：電子郵件 → 學生代號", run: () => ({ cols: ["電子郵件地址", "小寫", "帳號", "後 3 碼", "學生代號"], max: 8, chg: [4],
+        rows: mail.map((v) => { const lo = v.toLowerCase(); const a = lo.split("@")[0]; return [v, lo, a, a.slice(-3), "S" + a.slice(-3)]; }),
+        note: "格式 ▸ 小寫 → 擷取 ▸ 分隔符號前的文字（@）→ 擷取 ▸ 後幾個字元（3）→ 格式 ▸ 新增首碼（S）。這樣就能用學生代號接名冊。",
+        m: 'Table.AddColumn(已變更類型, "學生代號", each "S" & Text.End(Text.BeforeDelimiter(Text.Lower([電子郵件地址]), "@"), 3), type text)' }) },
+    ],
+  });
+
+  // ---------- 6 格式 ----------
+  const fm = (label, cname, getRows, f, m, note) => ({ label, run: () => { const rows = getRows().map((v) => [v, f(v)]); return { cols: [cname, cname + "（之後）"], rows, chg: [1], max: 8, m, note }; } });
+  const upperMails = mail.filter((v) => v !== v.toLowerCase());
+  const czs = F.rows.map((r) => r[fi("班級座號")]);
+  const spaced = czs.filter((v) => v !== v.trim());
+  const reasons = F.rows.map((r) => r[fi("參加原因")]);
+  demo("format", {
+    path: ["選取一欄", "轉換", "格式 ▾"], srcLabel: "社團選填：有問題的列", src: () => ({ cols: ["電子郵件地址", "班級座號", "參加原因"], rows: F.rows.filter((r) => r[1] !== r[1].toLowerCase() || r[2] !== r[2].trim() || /\n/.test(r[4])).map((r) => [r[1], r[2], r[4].replace(/\n/g, "⏎")]) }), max: 6,
+    intro: "肉眼看起來一樣的代號對不到，多半是大小寫或空白。表格裡的 ␣ 是空白、⏎ 是換行字元。",
+    opts: [
+      fm(`小寫（${upperMails.length} 筆大寫信箱）`, "電子郵件地址", () => upperMails, (v) => v.toLowerCase(), 'Table.TransformColumns(已變更類型, {{"電子郵件地址", Text.Lower, type text}})', "全部變小寫，才能和其他系統的帳號對得起來。"),
+      fm("大寫", "學生代號", () => ["s015", "S016", "s1o3"], (v) => v.toUpperCase(), 'Table.TransformColumns(已變更類型, {{"學生代號", Text.Upper, type text}})', "代號統一大寫（示意資料）。注意 s1o3 變成 S1O3，英文字母 O 還是 O：大寫解決不了打錯字。"),
+      fm("每個單字大寫", "英文名稱", () => C.rows.map((r) => r[2]), (v) => v.replace(/\b\w/g, (c) => c.toUpperCase()), 'Table.TransformColumns(已變更類型, {{"英文名稱", Text.Proper, type text}})', "社團清單的英文名稱：hip hop dance club → Hip Hop Dance Club。"),
+      fm(`修剪（${spaced.length} 筆前後空白）`, "班級座號", () => spaced, (v) => v.trim(), 'Table.TransformColumns(已變更類型, {{"班級座號", Text.Trim, type text}})', "去掉前後空白，中間的空白不動。合併前一定要做。"),
+      fm("清除（換行字元）", "參加原因", () => reasons.filter((v) => /\n/.test(v)).map((v) => v.replace(/\n/g, "⏎")), (v) => v.replace(/⏎/g, ""), 'Table.TransformColumns(已變更類型, {{"參加原因", Text.Clean, type text}})', "去掉換行這類看不見的控制字元；空白要用修剪。"),
+      fm("新增首碼「S」", "後 3 碼", () => ["045", "230", "118"], (v) => "S" + v, 'Table.TransformColumns(已新增自訂, {{"後 3 碼", each "S" & _, type text}})', "補成學生代號。"),
+      fm("新增尾碼", "帳號", () => ["s111045", "s111230"], (v) => v + "@stu.example.edu.tw", 'Table.TransformColumns(已變更類型, {{"帳號", each _ & "@stu.example.edu.tw", type text}})', "把帳號補成完整的電子郵件。"),
+    ],
+  });
+
+  // ---------- 7 剖析 ----------
+  const fb = F.rows.map((r) => r[fi("回饋")]);
+  const fbj = fb.map((v) => JSON.parse(v));
+  demo("parse", {
+    path: ["選取「回饋」或「回傳內容」", "轉換", "剖析 ▾", "JSON／XML"], srcLabel: "社團選填：回饋（文字）", src: () => ({ cols: ["回饋"], rows: fb.map((v) => [v]) }), max: 4,
+    opts: [
+      { label: "剖析 ▸ JSON", run: () => ({ cols: ["回饋"], rows: fbj.map(() => ["Record"]), struct: [0], max: 6,
+        note: "每一格變成 Record（一筆有欄名的資料）。點欄標題右上角的展開圖示，勾要的欄位。", m: 'Table.TransformColumns(已變更類型, {{"回饋", Json.Document}})' }) },
+      { label: "展開 Record", run: () => ({ cols: ["回饋.興趣程度", "回饋.可參加時段", "回饋.相關經驗"], rows: fbj.map((o) => [o["興趣程度"], o["可參加時段"], "List"]), chg: [0, 1], struct: [2], max: 8,
+        note: `興趣程度平均 <b>${round(W.mean(fbj.map((o) => o["興趣程度"])), 2)}</b>。相關經驗是陣列，展開後還是 List：下一個按鈕接成文字。`,
+        m: 'Table.ExpandRecordColumn(已剖析JSON, "回饋", {"興趣程度", "可參加時段", "相關經驗"}, {"回饋.興趣程度", "回饋.可參加時段", "回饋.相關經驗"})' }) },
+      { label: "List ▸ 擷取值（以 , 連接）", run: () => ({ cols: ["回饋.相關經驗"], rows: fbj.map((o) => [o["相關經驗"].join(",")]), chg: [0], max: 8,
+        note: `空清單變成空字串：沒有相關經驗的 <b>${fbj.filter((o) => !o["相關經驗"].length).length}</b> 人。也可以選「展開至新資料列」，一個經驗一列。`,
+        m: 'Table.TransformColumns(已展開, {"回饋.相關經驗", each Text.Combine(List.Transform(_, Text.From), ","), type text})' }) },
+      { label: "XML：系統回傳_XML", run: () => ({ cols: ["學生代號", "社團", "服務時數", "狀態"], rows: X.rows.map((r) => { const g = (t) => (r[1].match(new RegExp(`<${t}>(.*?)</${t}>`)) || [])[1]; return [r[0], g("社團"), Number(g("服務時數")), g("狀態")]; }), chg: [1, 2, 3],
+        note: "系統回傳_XML：剖析 ▸ XML 後每格是 Table，展開就是一般欄位（服務時數記得改成整數）。", m: 'Table.TransformColumns(已變更類型, {{"回傳內容", Xml.Tables}})' }) },
+    ],
+  });
+
+  // ---------- 8 條件資料行 ----------
+  function grade(v, a, b, c, wrong) {
+    if (wrong) { if (v >= c) return "C"; if (v >= a) return "A"; if (v >= b) return "B"; return "D"; }
+    return v >= a ? "A" : v >= b ? "B" : v >= c ? "C" : "D";
+  }
+  function cdraw() {
+    const a = +W.$("#cA").value, b = +W.$("#cB").value, c = +W.$("#cC").value, wrong = W.$("#cWrong").checked;
+    const gs = T1.map((r) => grade(r[4], a, b, c, wrong));
+    const cnt = Object.fromEntries("ABCD".split("").map((k) => [k, gs.filter((g) => g === k).length]));
+    W.table(W.$("#cDist"), ["等第", "人數"], "ABCD".split("").map((k) => [k, cnt[k]]), { cellClass: (i, j) => (j === 1 ? "chg" : "") });
+    W.table(W.$("#cRows"), ["學生代號", "社團", "社團表現", "等第"], T1.slice(0, 10).map((r, i) => [r[0], r[1], r[4], gs[i]]), { cellClass: (i, j) => (j === 3 ? (wrong && T1[i][4] >= a ? "bad" : "chg") : "") });
+    const rules = wrong ? [[c, "C"], [a, "A"], [b, "B"]] : [[a, "A"], [b, "B"], [c, "C"]];
+    W.$("#cNote").innerHTML = wrong ? `順序錯了：${c} 分以上的人在第一條就被判成 C，<b>A、B 都變成 0</b>。門檻要從高寫到低。` : `A ${cnt.A}、B ${cnt.B}、C ${cnt.C}、D ${cnt.D}，合計 ${T1.length}。`;
+    W.$("#cM").textContent = `已新增條件資料行 = Table.AddColumn(已篩選資料列, "等第", each ${rules.map(([v, g], k) => `${k ? "else " : ""}if [社團表現] >= ${v} then "${g}"`).join(" ")} else "D")`;
+  }
+  ["#cA", "#cB", "#cC", "#cWrong"].forEach((s) => W.$(s).addEventListener("input", cdraw));
+  cdraw();
+
+  // ---------- 9 自訂資料行 ----------
+  const lsrc = () => ({ cols: L.cols, rows: L.rows });
+  const cu = (label, name, f, formula, note) => ({ label, run: () => ({ cols: [...L.cols, name], rows: L.rows.map((r) => [...r, f(r)]), chg: [5], max: 8,
+    m: `= Table.AddColumn(已變更類型, "${name}", each ${formula})`, note: `自訂資料行公式：<code>= ${W.esc(formula)}</code>　${note}` }) });
+  demo("custom", {
+    path: ["點社團名單", "新增資料行", "自訂資料行"], srcLabel: "社團名單", src: lsrc, max: 6,
+    intro: "欄位用中括號 [欄名]，從「可用的資料行」點兩下（或按 &lt;&lt; 插入）就會放進公式。下方要顯示「未偵測到任何語法錯誤。」",
+    opts: [
+      cu("出席率", "出席率", (r) => round(r[3] / 18, 4), "[出席次數] / 18", "新欄型別是「任何」，記得改成小數或百分比。"),
+      cu("文字接起來", "社團學期", (r) => r[1] + "-" + r[2], '[社團] & "-" & [學年學期]', "文字用 & 接起來，常用來做「合併鍵」。"),
+      cu("數字轉文字", "出席", (r) => r[3] + " 次", 'Text.From([出席次數]) & " 次"', "數字不能直接和文字 &，要先 Text.From。"),
+      cu("如果…否則", "出席判定", (r) => (r[3] >= 12 ? "合格" : "不足"), 'if [出席次數] >= 12 then "合格" else "不足"', "只有兩種結果時，比條件資料行還快。"),
+      cu("四捨五入", "出席率(2位)", (r) => round(r[3] / 18, 2), "Number.Round([出席次數] / 18, 2)", ""),
+    ],
+  });
+
+  // ---------- 10 索引資料行 ----------
+  const t1s = T1.slice(0, 12);
+  demo("index", {
+    path: ["點社團名單", "新增資料行", "索引資料行 ▾"], srcLabel: "社團名單（113-1）", src: () => ({ cols: L.cols, rows: T1 }), max: 6,
+    opts: [
+      { label: "從 0", run: () => ({ cols: [...L.cols, "索引"], rows: t1s.map((r, i) => [...r, i]), chg: [5], m: 'Table.AddIndexColumn(已篩選資料列, "索引", 0, 1, Int64.Type)', note: "從 0 開始編號。" }) },
+      { label: "從 1", run: () => ({ cols: [...L.cols, "索引"], rows: t1s.map((r, i) => [...r, i + 1]), chg: [5], m: 'Table.AddIndexColumn(已篩選資料列, "索引", 1, 1, Int64.Type)', note: "從 1 開始編號。" }) },
+      { label: "自訂：起始 100、增量 10", run: () => ({ cols: [...L.cols, "索引"], rows: t1s.map((r, i) => [...r, 100 + i * 10]), chg: [5], m: 'Table.AddIndexColumn(已篩選資料列, "索引", 100, 10, Int64.Type)', note: "「自訂...」可以設定起始索引和增量。" }) },
+      { label: "名次：先遞減排序再加索引", run: () => { const s = [...T1].sort((a, b) => b[4] - a[4]); return { cols: [...L.cols, "名次"], rows: s.map((r, i) => [...r, i + 1]), chg: [5], max: 10,
+        m: '已排序資料列 = Table.Sort(已篩選資料列, {{"社團表現", Order.Descending}}),\n已新增索引 = Table.AddIndexColumn(已排序資料列, "名次", 1, 1, Int64.Type)',
+        note: "索引是「目前」的列順序：先依社團表現遞減排序再加，名次才有意義。同分的人名次不同，要並列名次請 AI 寫（第 16 段）。" }; } },
+      { label: "每 4 人一組：索引 ▸ 整除 4", run: () => ({ cols: ["學生代號", "索引", "組別"], rows: t1s.map((r, i) => [r[0], i, Math.floor(i / 4)]), chg: [2],
+        m: 'Table.TransformColumns(已新增索引, {{"索引", each Number.IntegerDivide(_, 4), Int64.Type}})', note: "索引（從 0）再接「轉換 ▸ 標準 ▸ 整除」4，就是 0、0、0、0、1、1… 的組別。" }) },
+    ],
+  });
+
+  // ---------- 11 叫用自訂函數 ----------
+  function fdraw() {
+    const a = +W.$("#fA").value;
+    W.$("#fCode").textContent = `(分數 as number) as text =>\n    if 分數 >= ${a} then "A"\n    else if 分數 >= 80 then "B"\n    else if 分數 >= 70 then "C"\n    else "D"`;
+    for (const [id, term] of [["#f1", "113-1"], ["#f2", "113-2"]]) {
+      const rows = L.rows.filter((r) => r[2] === term);
+      const gs = rows.map((r) => grade(r[4], a, 80, 70));
+      W.table(W.$(id), ["等第", "人數"], "ABCD".split("").map((k) => [k, gs.filter((g) => g === k).length]), { cellClass: (i, j) => (j === 1 ? "chg" : "") });
+    }
+  }
+  W.$("#fA").addEventListener("input", fdraw);
+  fdraw();
+
+  // ---------- 12 從數字 ----------
+  const nr = (label, name, f, m, note) => ({ label, run: () => ({ cols: [...L.cols, name], rows: L.rows.map((r) => [...r, f(r)]), chg: [5], max: 8, m, note }) });
+  demo("number", {
+    path: ["選取「出席次數」或「社團表現」", "新增資料行", "標準／進位／資訊 ▾"], srcLabel: "社團名單", src: lsrc, max: 5,
+    intro: "「轉換」的數字資料行會改掉原欄；「新增資料行 ▸ 從數字」另加一欄。下面都是新增資料行。",
+    opts: [
+      nr("標準 ▸ 除 18", "除", (r) => round(r[3] / 18, 6), 'Table.AddColumn(已變更類型, "除", each [出席次數] / 18, type number)', "出席率。小數很長，接「進位 ▸ 捨入...」。"),
+      nr("進位 ▸ 捨入...（2 位）", "捨入", (r) => round(r[3] / 18, 2), 'Table.AddColumn(已新增除, "捨入", each Number.Round([除], 2), type number)', "一般的四捨五入是「捨入...」。"),
+      nr("進位 ▸ 向上四捨五入", "向上四捨五入", (r) => Math.ceil(r[3] / 18), 'Table.AddColumn(已新增除, "向上四捨五入", each Number.RoundUp([除]), Int64.Type)', "中文版叫「向上四捨五入」，其實是<b>無條件進位</b>到整數：0.56 → 1。"),
+      nr("進位 ▸ 向下四捨五入", "向下四捨五入", (r) => Math.floor(r[3] / 18), 'Table.AddColumn(已新增除, "向下四捨五入", each Number.RoundDown([除]), Int64.Type)', "其實是<b>無條件捨去</b>：0.94 → 0。"),
+      nr("標準 ▸ 模數 4", "模數", (r) => r[3] % 4, 'Table.AddColumn(已變更類型, "模數", each Number.Mod([出席次數], 4), type number)', "除以 4 的餘數；和整除一起用來分組、輪值。"),
+      nr("資訊 ▸ 是奇數", "是奇數", (r) => (r[3] % 2 === 1 ? "TRUE" : "FALSE"), 'Table.AddColumn(已變更類型, "是奇數", each Number.IsOdd([出席次數]), type logical)', "座號是奇數的分 A 組，偶數分 B 組。"),
+      { label: "統計資料 ▸ 平均（整欄一個數）", run: () => ({ cols: ["社團表現 的平均"], rows: [[round(W.mean(L.rows.map((r) => r[4])), 4)]], chg: [0], head: "結果：一個值",
+        m: "List.Average(已變更類型[社團表現])", note: "統計資料是對整欄算一個數，查詢的結果會變成單一值：拿來檢查用，通常不要接在主查詢後面。" }) },
+    ],
+  });
+
+  // ---------- 13 從日期與時間 ----------
+  const ts = F.rows.map((r) => r[0]);
+  const dd = (label, name, f, m, note, extra) => ({ label, run: () => { const rows = ts.map((v) => [fmtDT(v), f(dt(v))]); return { cols: ["時間戳記", name], rows, chg: [1], max: 8, m, note: note + (extra ? extra(rows) : "") }; } });
+  const dist = (rows) => { const g = groupBy(rows, (r) => r[1]); return "　分組依據後：" + [...g].map(([k, v]) => `${k} ${v.length}`).join("、"); };
+  demo("date", {
+    path: ["點社團選填", "選取「時間戳記」", "新增資料行", "日期 ▾／時間 ▾"], srcLabel: "時間戳記", src: () => ({ cols: ["時間戳記"], rows: ts.map((v) => [fmtDT(v)]) }), max: 4,
+    opts: [
+      dd("日期 ▸ 僅限日期", "日期", (d) => `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`, 'Table.AddColumn(已變更類型, "日期", each DateTime.Date([時間戳記]), type date)', "去掉時間，只留日期。"),
+      dd("日期 ▸ 月 ▸ 月份名稱", "月份名稱", (d) => MN[d.getMonth()], 'Table.AddColumn(已變更類型, "月份名稱", each Date.MonthName([時間戳記]), type text)', "中文月份名稱。"),
+      dd("日期 ▸ 日 ▸ 星期名稱", "星期名稱", (d) => WD[d.getDay()], 'Table.AddColumn(已變更類型, "星期名稱", each Date.DayOfWeekName([時間戳記]), type text)', "", dist),
+      dd("時間 ▸ 小時", "小時", (d) => d.getHours(), 'Table.AddColumn(已變更類型, "小時", each Time.Hour([時間戳記]), Int64.Type)', "", (rows) => { const g = [...groupBy(rows, (r) => r[1])].sort((a, b) => b[1].length - a[1].length); return `　最多：${g[0][0]} 點（${g[0][1].length} 人）、${g[1][0]} 點（${g[1][1].length} 人）`; }),
+      dd("持續時間：到截止日還有幾天", "距截止（天）", (d) => Math.round((new Date(2024, 8, 6, 23, 59, 59) - d) / 864e5 * 10) / 10,
+        'Table.AddColumn(已變更類型, "距截止", each Duration.TotalDays(#datetime(2024, 9, 6, 23, 59, 59) - [時間戳記]), type number)', "兩個日期時間相減得到「持續時間」，再用持續時間 ▸ 總天數變成數字。年齡也是同樣的做法：生日 ▸ 日期 ▸ <b>存留期</b>（中文版把 Age 譯成「存留期」）▸ 持續時間 ▸ 總年數。"),
+    ],
+  });
+
+  // ---------- 14 轉換為清單 ----------
+  const rosterIds = S1.roster.rows.map((r) => r[0]);
+  const subs = [...S1.sub1.rows, ...S1.sub2.rows];
+  demo("list", {
+    path: ["複製學生名冊查詢", "選取「學生代號」", "轉換", "轉換為清單"], srcLabel: "學生名冊（模擬校務資料_研習用.xlsx）", src: () => S1.roster, max: 5,
+    opts: [
+      { label: "轉換為清單", run: () => ({ cols: ["清單"], rows: rosterIds.map((v) => [v]), max: 6, head: `結果：清單，${rosterIds.length} 個值（沒有欄名）`,
+        m: "名冊代號 = 學生名冊[學生代號]", note: "查詢改名「名冊代號」。清單上方會出現「清單工具」：移除重複、排序、轉換為資料表。" }) },
+      { label: "在計畫書繳交用 List.Contains 比對", run: () => {
+        const rows = subs.map((r) => [r[0], r[2], rosterIds.includes(r[0]) ? "TRUE" : "FALSE"]).sort((a, b) => (a[2] === "FALSE" ? -1 : 0) - (b[2] === "FALSE" ? -1 : 0));
+        return { cols: ["學生代號", "計畫主題", "在名冊上"], rows, max: 8, bad: (i, j, v) => j === 2 && v === "FALSE", head: `結果：${rows.length} 列，其中 FALSE ${rows.filter((r) => r[2] === "FALSE").length} 列`,
+          m: '= Table.AddColumn(已附加查詢, "在名冊上", each List.Contains(名冊代號, [學生代號]), type logical)',
+          note: "效果和「左方反向（僅前幾個資料列）」一樣找得到 S1O3、S301，但不用合併、不會多出欄位；篩選 FALSE 就是對不到的列。" };
+      } },
+    ],
+  });
+
+  // ---------- 15 結構化資料行 ----------
+  const gT = groupBy(T1, (r) => r[1]);
+  demo("struct", {
+    path: ["看到 Table／Record／List", "轉換", "結構化資料行 ▾ 或展開圖示"], srcLabel: "分組依據「所有資料列」之後（第 1 段）", src: () => ({ cols: ["社團", "所有資料列"], rows: [...gT].map(([k]) => [k, "Table"]) }), max: 6,
+    opts: [
+      { label: "展開", run: () => ({ cols: ["社團", "學生代號", "社團表現"], rows: [...gT].flatMap(([k, v]) => v.map((r) => [k, r[0], r[4]])), chg: [1, 2], max: 8,
+        m: 'Table.ExpandTableColumn(已群組資料列, "所有資料列", {"學生代號", "社團表現"})', note: "Table 裡的列全部拉出來：列數變回 300。合併查詢、剖析 JSON 之後也是用展開。" }) },
+      { label: "彙總：平均表現", run: () => ({ cols: ["社團", "社團表現 的平均"], rows: [...gT].map(([k, v]) => [k, round(W.mean(v.map((r) => r[4])), 2)]), chg: [1], max: 12,
+        m: 'Table.AggregateTableColumn(已群組資料列, "所有資料列", {{"社團表現", List.Average, "社團表現 的平均"}})', note: "不用展開成 300 列，直接對每個 Table 算平均：每社團還是一列。" }) },
+      { label: "擷取值：List 接成文字", run: () => ({ cols: ["相關經驗（List）", "擷取值後"], rows: fbj.filter((o) => o["相關經驗"].length > 1).map((o) => ["List", o["相關經驗"].join(", ")]), struct: [0], chg: [1], max: 8,
+        m: 'Table.TransformColumns(已展開, {"回饋.相關經驗", each Text.Combine(List.Transform(_, Text.From), ", "), type text})', note: "List 欄用「擷取值」，選分隔符號（例如逗號＋空格）接成一格文字。" }) },
+      { label: "建立資料類型（Excel）", run: () => ({ cols: ["社團（資料類型）"], rows: C.rows.map((r) => ["▦ " + r[1]]), struct: [0], max: 12,
+        m: 'Table.CombineColumnsToRecord(已變更類型, "社團", {"社團名稱", "英文名稱", "上課地點", "名額"}, [DisplayNameColumn = "社團名稱", TypeName = "Excel.DataType"])',
+        note: "選取社團清單的幾欄 ▸ 建立資料類型：載入 Excel 後一格就是一張卡片，點圖示可以看上課地點、名額，也可以用 =A2.名額 取值。" }) },
+    ],
+  });
+
+  // ---------- 16 AI 提示詞 ----------
+  const SHEETS = { roll: ["社團名單", L], fill: ["社團選填", F], clubs: ["社團清單", C], report: ["各班統計_系統匯出", REP] };
+  W.$("#aiSheet").append(...Object.entries(SHEETS).map(([k, [n]]) => W.el("option", { value: k }, n)));
+  const typ = (v) => (typeof v === "number" ? (Number.isInteger(v) ? "整數" : "小數") : /^\d{4}\/\d{1,2}\/\d{1,2}/.test(v) ? "日期時間" : "文字");
+  const defCode = (n) => `let\n    來源 = Excel.Workbook(File.Contents("C:\\練習\\PowerQuery進階練習.xlsx"), null, true),\n    ${n}_Sheet = 來源{[Item="${n}",Kind="Sheet"]}[Data],\n    已將標頭升階 = Table.PromoteHeaders(${n}_Sheet, [PromoteAllScalars=true])\nin\n    已將標頭升階`;
+  let lastDef = "";
+  function aidraw() {
+    const [name, t] = SHEETS[W.$("#aiSheet").value];
+    if (!W.$("#aiCode").value.trim() || W.$("#aiCode").value === lastDef) { lastDef = defCode(name); W.$("#aiCode").value = lastDef; }
+    const cols = t.cols.map((c, j) => `${c}（${typ(t.rows[0][j])}）`).join("、");
+    const sample = t.rows.slice(0, 3).map((r) => r.map((v) => v).join(", ")).join("\n");
+    const fn = W.$("#aiFn").checked;
+    W.$("#aiOut").textContent = [
+      "你是 Excel Power Query 的 M 語言專家。",
+      "",
+      "【現有程式碼】",
+      W.$("#aiCode").value.trim(),
+      "",
+      `【資料表】${name}`,
+      `【欄位與型別】${cols}`,
+      "【範例資料】（模擬資料，前 3 列）",
+      sample,
+      "",
+      `【我要的結果】${W.$("#aiGoal").value.trim()}`,
+      "",
+      "【限制】",
+      "1. 只用 Power Query M，不要用 VBA、Python 或 Excel 公式。",
+      fn ? "2. 寫成一個自訂函數（(參數 as 型別) as 型別 => …），我會用「新增資料行 ▸ 叫用自訂函數」呼叫它；另外示範一行呼叫的寫法。" : "2. 接在現有程式碼的最後一步後面，保留原本的步驟。",
+      "3. 步驟名稱用中文；欄名要和上面完全一樣，不要自己改名。",
+      fn ? "4. 回傳完整的函數程式碼，不要解釋。" : "4. 回傳完整的 let … in 程式碼，可以整段貼進進階編輯器，不要解釋。",
+    ].join("\n");
+  }
+  ["#aiSheet", "#aiGoal", "#aiCode", "#aiFn"].forEach((s) => W.$(s).addEventListener("input", aidraw));
+  W.$("#aiSheet").addEventListener("change", aidraw);
+  W.$("#aiCopy").onclick = () => W.copy(W.$("#aiOut").textContent, "已複製提示詞");
+  aidraw();
+
+  // ---------- 實作 ----------
+  const firstC = [...groupBy(F.rows, (r) => r[fi("社團志願（依序）")].split(";")[0].trim())].sort((a, b) => b[1].length - a[1].length);
+  const days = [...groupBy(ts, (v) => WD[dt(v).getDay()])].sort((a, b) => b[1].length - a[1].length);
+  const nA = T1.filter((r) => r[4] >= 90).length;
+  const avgI = r1(W.mean(fbj.map((o) => o["興趣程度"])));
+  const TASKS = [
+    { q: "任務 1：第一志願最熱門的社團（填社團名稱）", a: firstC[0][0], show: `${firstC[0][0]}（${firstC[0][1].length} 人）`,
+      hint: "社團志願 ▸ 擷取 ▸ 分隔符號前的文字「;」（或分割資料行 ▸ 最左邊的分隔符號）▸ 格式 ▸ 修剪 ▸ 分組依據、計算列數 ▸ 遞減排序。" },
+    { q: "任務 2：哪一天最多人填（填星期幾）", a: days[0][0], show: `${days[0][0]}（${days[0][1].length} 人）`, hint: "時間戳記 ▸ 新增資料行 ▸ 日期 ▸ 日 ▸ 星期名稱 ▸ 分組依據。" },
+    { q: "任務 3：113-1 社團表現 90 分以上（A）有幾人", a: String(nA), show: `${nA} 人`, hint: "篩選學年學期＝113-1 ▸ 條件資料行（或叫用 fx等第）▸ 分組依據等第。" },
+    { q: "任務 4：興趣程度平均（小數 1 位）", a: String(avgI), show: String(avgI), hint: "回饋 ▸ 剖析 ▸ JSON ▸ 展開興趣程度 ▸ 變更類型為整數 ▸ 轉換 ▸ 統計資料 ▸ 平均。" },
+  ];
+  TASKS.forEach((t, k) => W.$("#pq").append(W.el("span", {}, t.q), W.el("input", { id: "pa" + k, type: "text" }), W.el("span", { id: "pr" + k })));
+  W.$("#phint").append(W.el("h3", {}, "提示：用到的功能"), ...TASKS.map((t, k) => W.el("p", { class: "small" }, W.el("b", {}, `任務 ${k + 1}　`), t.hint)));
+  const norm = (s) => s.replace(/\s/g, "").replace(/人$/, "");
+  W.$("#pgo").onclick = () => TASKS.forEach((t, k) => { const v = norm(W.$("#pa" + k).value); const ok = v && (v === t.a || (k === 3 && Math.abs(parseFloat(v) - avgI) < 0.051));
+    W.$("#pr" + k).className = ok ? "ok" : "no"; W.$("#pr" + k).textContent = v ? (ok ? "✓ 正確" : "再想想") : ""; });
+  W.$("#pshow").onclick = () => TASKS.forEach((t, k) => { W.$("#pr" + k).className = "ok"; W.$("#pr" + k).textContent = t.show; });
+
+  // ---------- 目錄 ----------
+  W.$("#toc").append(...W.$$("main h2[id]").map((h) => W.el("a", { href: "#" + h.id }, h.textContent.replace(/：.*/, ""))));
+});
+</script>
+</body>
+</html>
