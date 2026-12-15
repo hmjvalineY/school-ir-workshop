@@ -470,7 +470,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     opts: [
       dd("日期 ▸ 僅限日期", "日期", (d) => `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`, 'Table.AddColumn(已變更類型, "日期", each DateTime.Date([時間戳記]), type date)', "去掉時間，只留日期。"),
       dd("日期 ▸ 月 ▸ 月份名稱", "月份名稱", (d) => MN[d.getMonth()], 'Table.AddColumn(已變更類型, "月份名稱", each Date.MonthName([時間戳記]), type text)', "中文月份名稱。"),
-      dd("日期 ▸ 日 ▸ 星期名稱", "星期名稱", (d) => WD[d.getDay()], 'Table.AddColumn(已變更類型, "星期名稱", each Date.DayOfWeekName([時間戳記]), type text)', "", dist),
+      dd("日期 ▸ 日 ▸ 星期幾名稱", "星期幾名稱", (d) => WD[d.getDay()], 'Table.AddColumn(已變更類型, "星期幾名稱", each Date.DayOfWeekName([時間戳記]), type text)', "", dist),
       dd("時間 ▸ 小時", "小時", (d) => d.getHours(), 'Table.AddColumn(已變更類型, "小時", each Time.Hour([時間戳記]), Int64.Type)', "", (rows) => { const g = [...groupBy(rows, (r) => r[1])].sort((a, b) => b[1].length - a[1].length); return `　最多：${g[0][0]} 點（${g[0][1].length} 人）、${g[1][0]} 點（${g[1][1].length} 人）`; }),
       dd("持續時間：到截止日還有幾天", "距截止（天）", (d) => Math.round((new Date(2024, 8, 6, 23, 59, 59) - d) / 864e5 * 10) / 10,
         'Table.AddColumn(已變更類型, "距截止", each Duration.TotalDays(#datetime(2024, 9, 6, 23, 59, 59) - [時間戳記]), type number)', "兩個日期時間相減得到「持續時間」，再用持續時間 ▸ 總天數變成數字。年齡也是同樣的做法：生日 ▸ 日期 ▸ <b>存留期</b>（中文版把 Age 譯成「存留期」）▸ 持續時間 ▸ 總年數。"),
@@ -556,7 +556,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   const TASKS = [
     { q: "任務 1：第一志願最熱門的社團（填社團名稱）", a: firstC[0][0], show: `${firstC[0][0]}（${firstC[0][1].length} 人）`,
       hint: "社團志願 ▸ 擷取 ▸ 分隔符號前的文字「;」（或分割資料行 ▸ 最左邊的分隔符號）▸ 格式 ▸ 修剪 ▸ 分組依據、計算列數 ▸ 遞減排序。" },
-    { q: "任務 2：哪一天最多人填（填星期幾）", a: days[0][0], show: `${days[0][0]}（${days[0][1].length} 人）`, hint: "時間戳記 ▸ 新增資料行 ▸ 日期 ▸ 日 ▸ 星期名稱 ▸ 分組依據。" },
+    { q: "任務 2：哪一天最多人填（填星期幾）", a: days[0][0], show: `${days[0][0]}（${days[0][1].length} 人）`, hint: "時間戳記 ▸ 新增資料行 ▸ 日期 ▸ 日 ▸ 星期幾名稱 ▸ 分組依據。" },
     { q: "任務 3：113-1 社團表現 90 分以上（A）有幾人", a: String(nA), show: `${nA} 人`, hint: "篩選學年學期＝113-1 ▸ 條件資料行（或叫用 fx等第）▸ 分組依據等第。" },
     { q: "任務 4：興趣程度平均（小數 1 位）", a: String(avgI), show: String(avgI), hint: "回饋 ▸ 剖析 ▸ JSON ▸ 展開興趣程度 ▸ 變更類型為整數 ▸ 轉換 ▸ 統計資料 ▸ 平均。" },
   ];
