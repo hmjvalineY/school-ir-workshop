@@ -247,7 +247,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       { label: "直接轉置（錯誤示範）", run: () => {
         const rows = repCols.slice(1).map((_, j) => REP.rows.map((r) => r[j + 1]));
         return { cols: REP.rows.map((_, i) => "Column" + (i + 1)), rows: [REP.rows.map((r) => r[0]), ...rows], bad: (i, j) => i > 0 && false,
-          note: "欄名 301、302…不見了：它們是標頭，不是資料，轉置時被丟掉。結果也看不出每一列是哪一班。", m: "已轉置資料表 = Table.Transpose(已變更類型)" };
+          note: "欄名 301班、302班…不見了：它們是標頭，不是資料，轉置時被丟掉。結果也看不出每一列是哪一班。", m: "已轉置資料表 = Table.Transpose(已變更類型)" };
       } },
       { label: "正確：降級 → 轉置 → 升級", run: () => {
         const cols = REP.rows.map((r) => r[0]);
