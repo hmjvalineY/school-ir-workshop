@@ -65,7 +65,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       left: (o) => lp.map((a) => ({ key: o.map ? acc2sid[a.acct] || "（對照表找不到）" : a.acct.replace(/^s/, "").split("@")[0], info: a.acct + "　" + a.info, acct: a.acct })),
       m: (jk, o) => (o.map ? `接學號 = Table.NestedJoin(學習歷程, {"帳號"}, 身分對照, {"學校帳號"}, "對照", JoinKind.LeftOuter)\n` : '拆學號 = Table.AddColumn(學習歷程, "學號", each Text.BetweenDelimiters([帳號], "s", "@"))\n') + `Table.NestedJoin(…, {"學號"}, 名冊, {"學號"}, "名冊", JoinKind.${jk})` },
   };
-  const JK = { LeftOuter: ["左方外部", "保留左邊全部，右邊對得到的帶進來"], Inner: ["內部", "只留兩邊都有的"], LeftAnti: ["左方反向（僅前幾個資料列）", "只留左邊有、右邊對不到的 → 檢核用"], RightAnti: ["左方反向（僅第二個中的資料列）", "只留右邊有、左邊沒有的。選單上兩項都叫左方反向，檢核要選的是「僅前幾個資料列」那一項"] };
+  const JK = { LeftOuter: ["左方外部", "保留左邊全部，右邊對得到的帶進來"], Inner: ["內部", "只留兩邊都有的"], LeftAnti: ["左方反向（僅前幾個資料列）", "只留左邊有、右邊對不到的 → 檢核用。「僅前幾個」是英文 rows only in first（只在第一個表）的誤譯，不是取前幾列"], RightAnti: ["左方反向（僅第二個中的資料列）", "只留右邊有、左邊沒有的。選單上兩項都叫左方反向，檢核要選的是「僅前幾個資料列」那一項"] };
   let sc = "score", jk = "LeftAnti";
   const opts = { trim: true, map: true };
   function draw() {
