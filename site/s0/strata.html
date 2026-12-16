@@ -38,7 +38,7 @@
       <div id="fail"></div>
     </div>
     <div class="card" style="grid-column: span 2">
-      <div class="grid g3" id="stats"></div>
+      <div id="stats"></div>
       <h3 style="margin-top:16px">上升的部分從哪裡來</h3>
       <div class="decomp" id="decomp"></div>
       <p class="small" id="explain"></p>
@@ -47,7 +47,7 @@
   </div>
   <div class="callout purple" style="margin-top:16px">
     <p><strong>分層比較：先把組成的差異拿掉，再比較同一群人。</strong></p>
-    <p class="small">「若只有生源改變」＝用今年的學生組成，乘上去年各等級的不及格率。實際值比它高出的部分，就是同等級學生也退步了，要往命題、銜接單元、班級去下鑽。</p>
+    <p class="small">拆解的算法：先用今年的學生組成，乘上去年各等級的不及格率，得到「只有生源改變」時的不及格率，它和去年的差就是<strong>生源</strong>的影響；實際值再比它高出的部分，就是<strong>同等級</strong>學生也退步了，要往命題、銜接單元、班級去下鑽。</p>
   </div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -82,9 +82,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0) / 100;
     const prev = dot(PREV_MIX, PREV_FAIL), now = dot(mix, fail), cf = dot(mix, PREV_FAIL);
     const dMix = cf - prev, dPerf = now - cf;
-    const stat = (cls, n, l) => W.el("div", { class: "stat " + cls }, W.el("b", {}, n), W.el("span", {}, l));
-    W.$("#stats").replaceChildren(stat("", `${f1(prev)}% → ${f1(now)}%`, "整體不及格率"),
-      stat("gold", f1(cf) + "%", "若只有生源改變"), stat("orange", sg(dPerf), "同等級學生的變化（百分點）"));
+    // 115-12-16：只放整體不及格率；生源、同等級各占多少看下方的拆解長條
+    const d = now - prev;
+    W.$("#stats").replaceChildren(W.el("div", { class: "stat" },
+      W.el("b", { style: "white-space:nowrap" }, `${f1(prev)}% → ${f1(now)}%`,
+        W.el("small", { style: `font-size:1.05rem;margin-left:14px;color:${d >= 1 ? "var(--orange)" : d <= -1 ? "var(--green)" : "var(--muted)"}` },
+          Math.abs(d) < 0.05 ? "沒有變化" : `${sg(d)} 個百分點`)),
+      W.el("span", {}, "整體不及格率（去年 → 今年）")));
     const tot = Math.abs(dMix) + Math.abs(dPerf) || 1;
     W.$("#decomp").replaceChildren(
       W.el("div", { style: `flex-basis:${(Math.abs(dMix) / tot) * 100}%;background:#C9A227` }, Math.abs(dMix) >= 1 ? `生源 ${sg(dMix)}` : ""),
